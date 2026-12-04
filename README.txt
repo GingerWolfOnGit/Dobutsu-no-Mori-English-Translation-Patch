@@ -19,13 +19,7 @@ Installing
 ----------
 Patch file:  "Animal Forest (EN) bugfix v20 - apply to Doubutsu no Mori (J).bps"
 Apply it to the clean Japanese ROM:
-    Doubutsu no Mori (J) [!], 16 MB, .z64
-    MD5 a4f7c57c180297b2e7ba5a5feb44fe0b
-Patched result:
-    MD5 440b40c0ccb5f8b7bddfc2d97d550b41
-
-The BPS already contains the translation. Do not apply it on top of an
-English ROM. A ready-patched .z64 is also included.
+    Doubutsu no Mori (J) 
 
 - Saves from any earlier version of this patch work unchanged.
 - Delta (iOS) and other Mupen64Plus-based emulators recognise the game and
@@ -213,15 +207,3 @@ v17  Resetti's rude-word check
 v18  Whole names in Nook's catalog; Resetti's long speech
 v19  Nook's remodel letter dates
 v20  Board acres named like the town map
-
-
-Files
------
-Animal Forest (EN) bugfix v20 - apply to Doubutsu no Mori (J).bps   the patch
-Animal Forest (EN) [bugfix v20].z64      the patched ROM
-Animal_Forest_EN_bugfix_v20.sav          your save, town renamed to Mori
-README.txt                               this file
-TECHNICAL-NOTES.txt                      each fix in detail, tests, rebuilding
-bugfix-v20-source-and-tests.zip          build script, text sources, tests
-text-changes-v4.txt, translations-v5.txt, text-changes-v15.txt
-                                         old and new text for those versions
