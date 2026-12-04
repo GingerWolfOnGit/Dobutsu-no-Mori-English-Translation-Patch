@@ -1,6 +1,7 @@
 Animal Forest (Doubutsu no Mori, N64) - English translation bug-fix patch
 =========================================================================
 Version 20
+This read me contains information for versions 1-20. All future information will be documented separately.
 
 English translation by Zoinkity (2010-12-02 release). This patch is the
 translation plus fixes for crashes, freezes, save corruption, cut-off or
