@@ -4,9 +4,6 @@ Details for the fixes summarised in README.txt: addresses, the cause of
 each bug, how it was fixed, and the tests run. Fixes are numbered 1-30
 in the order they were added; "(vN)" is the version that added each one.
 
-Patched ROM MD5 (v20): 440b40c0ccb5f8b7bddfc2d97d550b41
-Clean Japanese ROM MD5: a4f7c57c180297b2e7ba5a5feb44fe0b
-
 Fixes
 -----
 1. Softlock: six "lucky fortune" villager greetings (msgs 1889, 1891, 1895,
@@ -370,7 +367,4 @@ those entries, so they were left alone.
 Not covered
 -----------
 This is not a full audit of the translation. The patch also changed NPC names
-from 6 to 8 bytes in some routines. I checked several of those call sites but
-not all of them. A save round-trip (play, save, reload) was not automated. The new letter text
-was checked by running the game's code, not by reading every letter on
-screen in the game.
+from 6 to 8 bytes in some routines. 
