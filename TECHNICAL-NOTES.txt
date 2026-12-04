@@ -1,4 +1,5 @@
 Animal Forest (N64) English bug-fix patch - technical notes (v20)
+This is the technical notes for versions 1-20. All future builds will be documented separately. 
 ================================================================
 Details for the fixes summarised in README.txt: addresses, the cause of
 each bug, how it was fixed, and the tests run. Fixes are numbered 1-30
