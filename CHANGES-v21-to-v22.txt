@@ -1,0 +1,51 @@
+Animal Forest (EN) bug-fix patch - changes from v21 to v22
+==========================================================
+v22 patched ROM MD5: aad76d380713ac76161b5734b0afec46
+Saves from v21 (and earlier) work unchanged.
+
+
+What changed
+------------
+- Long names are no longer cut off when they don't fit at the end of a
+  line. A villager asking about a "mole cricket" got "mole crick" (the last
+  letter can also hide under the edge of the box, which is likely the
+  "Mole cric" you saw). Now the name moves to the next line and prints in
+  full, as long as the page has room for one more line. On a page that is
+  already four lines long it is still shortened, as before.
+- Lines that broke too early around names, the town name and item names
+  are re-wrapped, so you get "Don't you think it's stupid / that we don't
+  have a / bakery in Mori?" and "Rhoda really bummed me / out... The way I
+  talk isn't / uncool!" instead of a lone "Mori?" or "Rhoda really". This
+  touches 1,259 messages. A page never gets more lines than before, and
+  pages with choices, signs or coloured text were left alone.
+- Board posts no longer put the Japanese "むら" after the town name ("Mori's
+  Row A", not "Moriむら's Row A").
+- Board posts that name the shop now show the whole name ("Nook's Cranny",
+  "Nookington's") instead of cutting it to 10 letters.
+- Board posts already in your save are stored as text, so a post that
+  already says "Moriむら" keeps it until it scrolls off. New posts are right.
+
+
+Technical notes
+---------------
+33. Long names start a new line: when F16's fit check finds a full name
+   doesn't fit, the space before the code becomes a line break if the
+   name and the rest of the line fit on their own and the page has at
+   most 3 lines with text; otherwise the old cut applies. Code at
+   0x800C4330 and in the blanked minute/second formatters at 0x8009F128 /
+   0x8009F1B0 (their two entries now jump to 0x8009F230, where they
+   used to slide through NOPs).
+34. Re-wrap around text codes (reflow.py): paragraphs with a text code and
+   a short line (or a line that couldn't fit its longest name) are
+   re-filled with codes at their widest likely width, and kept only if
+   they use no more lines. Full before/after list: text-changes-v22.txt
+   in the source zip.
+35. Board: 0x800A5DF4 no longer counts the 2-byte "mura" suffix
+   (0x800A5E4C); 0x800A63F8 puts {6f D558+level} in post slot 1 so F21
+   prints the whole shop name.
+
+Tests: test_messages, test_units, test_handbill and test_calls all pass.
+Fix 33 was run under Unicorn with long and short names on 2-, 3- and
+4-line pages. In the emulator, seven changed messages were shown with
+long and short names and checked in screenshots, including the new line
+break before "common butterfly".
