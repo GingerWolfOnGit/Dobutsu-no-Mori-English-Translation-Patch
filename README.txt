@@ -147,7 +147,7 @@ v23  Names are never shortened; a full name moves to the next line or page
 Credits
 -------
 - This project: the bug fixes, code changes, text rewrites and revisions
-  from v1 to v25 described above and in TECHNICAL-NOTES.txt.
+  from v1 to v25 GingerWolf
 - Zoinkity: the original 2010 English translation, including the English
   font, text engine changes and first translation of the script. This
   project wouldn't exist without it.
