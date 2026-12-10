@@ -1,6 +1,6 @@
 Animal Forest (N64) in English - Revised Translation
 ====================================================
-Version 25
+Version 26
 
 An English version of Animal Forest (Doubutsu no Mori, Nintendo 64, 2001),
 built on Zoinkity's 2010 translation and extensively reworked.
@@ -45,6 +45,7 @@ Highlights
     - official English names
     - fixed swapped names: chess pieces, fossils, carpets and K.K. songs
     - every name fits the 16-letter pockets
+    - villagers name the right item in trades and sales
 - Acres are named like the town map ("Acre E-4") everywhere.
 - Dates read naturally ("Dec. 9").
 - Catchphrases you teach a villager can be up to 7 letters (the translation
@@ -61,9 +62,9 @@ Installing
      MD5 a4f7c57c180297b2e7ba5a5feb44fe0b
 2. Apply this patch with a BPS patcher, such as Floating IPS (Flips,
    https://github.com/Alcaro/Flips) or an online BPS patcher:
-     Animal Forest (EN) bugfix v25 - apply to Doubutsu no Mori (J).bps
+     Animal Forest (EN) bugfix v26 - apply to Doubutsu no Mori (J).bps
 3. Check the result:
-     MD5 4904b0d6bc5d1d6589251a64aeb3d3ad
+     MD5 5b84d163483037b54d7489b508053d64
 
 The BPS already contains the translation. Don't apply it to an English ROM.
 
@@ -77,7 +78,7 @@ Repository layout
 -----------------
 build_fix.py
     Builds the patched ROM from the English translation ROM. Every fix is
-    labelled (F1-F41).
+    labelled (F1-F43).
 text_rewrites.py, n64_text.py, jp_msg_*.py
     Dialogue rewrites and edits, checked against the Japanese
 handbill_rewrites.tsv, letter-rewrites.txt, header_map.py, footer_map.py
@@ -98,15 +99,12 @@ test_*.py
     call targets
 unicorn/
     Tests that run the game's own code in Unicorn: name lookup, text
-    fitting, date helpers
+    fitting, item codes in dialogue, date helpers
 harness/
     Mupen64Plus test scripts: boot, dates, events, saves, softlocks, message
     display
 rewrite/, spellcheck/
     Working files for text rewrites and spelling checks
-
-Technical details for every fix (addresses, why the fix is shaped the way it
-is, and how it was tested) are in TECHNICAL-NOTES.txt.
 
 
 Building from source
@@ -136,18 +134,18 @@ input ROM stops the build instead of producing a broken one.
 Versions
 --------
 Each release comes with a CHANGES-vX-to-vY.txt file. The latest:
+v26  Villagers name the right item in trades and sales; item names in
+     capitals and at the start of a sentence display correctly.
 v25  Official English item names, fixed swapped item names, and acre names
      that match the town map.
 v24  "From Mom" label fit, natural date format, spelling fixes, 7-letter
      catchphrases without the bracket overlay.
-v23  Names are never shortened; a full name moves to the next line or page
-     instead.
 
 
 Credits
 -------
 - This project: the bug fixes, code changes, text rewrites and revisions
-  from v1 to v25 GingerWolf
+  from v1 to v26 GingerWolf
 - Zoinkity: the original 2010 English translation, including the English
   font, text engine changes and first translation of the script. This
   project wouldn't exist without it.

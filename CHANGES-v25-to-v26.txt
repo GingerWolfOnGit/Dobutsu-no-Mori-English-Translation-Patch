@@ -1,0 +1,84 @@
+Animal Forest (EN) bug-fix patch - changes from v25 to v26
+==========================================================
+v26 patched ROM MD5: 5b84d163483037b54d7489b508053d64
+Saves from v25 (and earlier) work unchanged.
+
+
+What changed
+------------
+Villagers named the wrong item
+- In trades, sales and talk about what you're carrying, a villager could
+  name a different item from the real one. Scoot offered to buy a
+  "glass-top table" when your pockets held a School Chair, and Ace offered
+  a "cabin chair" that turned out to be a Mochi Pestle.
+- Only the name in the dialogue was wrong. The trade or sale always used
+  the real item.
+- The bug was in the original translation, not in v25's new names. The
+  code that prints a name in lower case ("your school chair") also changed
+  the hidden item number that the name is looked up from. It hit 78 items:
+  48 pieces of furniture (among them the dressers, the totem poles, the
+  Modern set, the drums, the Bowtoids, Harmonoids and Strumboids, the
+  School Chair and the Mochi Pestle), 26 pieces of clothing and the
+  September to December raffle tickets.
+- Lines that put the item's name in capitals ("You really DO have MOCHI
+  PESTLE in your pocket!") showed junk such as "にX" instead of the name.
+  They now show the name.
+- A name at the start of a sentence now starts with a capital letter
+  ("Is that... Glass-top table?"). Before, it came out all lower case.
+  The same goes for a villager's built-in catchphrase at the start of a
+  sentence.
+
+Fifteen more items with a wrong name
+- These items could show as another item with junk after it ("I'd buy
+  your regal bedえす" for a Bucket), or run into the next word:
+  Lovely Armoire, Emi Figurine, Kadomatsu, Exotic Chair, Cola Machine,
+  Bucket, Mega Sproid, Slim Quazoid, Felt Paper, Retro Umbrella, Kiwi
+  Shirt, Bamboo Flooring, Bamboo Wall, Soulful K.K. and the May ticket.
+  Fixed.
+
+
+Technical notes
+---------------
+42. Item names after the case codes (v26): the translation keeps an item
+    in a text slot as the 4-byte code {6f hhll} (writer 0x800BB6A0), and
+    the message dispatcher prints the item's name when it reads on into
+    the code. The case codes {74} (lower case), {75} (capital first
+    letter, then lower case) and {70} (capitals) set flags at 0x8014269C
+    (W+0x28C), which the slot copy 0x8009EB44 applies. That copy also
+    changed the case of the code's own bytes. After {74}/{75}, a low byte
+    0x41-0x5A gained 0x20 (School Chair 0x1244 -> 0x1264 Glass-Top Table,
+    Mochi Pestle 0x1558 -> 0x1578 Cabin Chair). After {70}, the code byte
+    0x6F became 0x4F, a different code.
+    0x8009EB44 is rewritten in place at the same size. Text is converted
+    as before. A text code goes to CODEP (16 words between the F16 code
+    and SCR), which copies 0x7F, the code byte and, for {6f}, its two
+    bytes unchanged. A code doesn't use up the capital-first flag. The
+    flags kept for what the code prints are lower case and capitals (as
+    before), plus capital-first when no character came before the code.
+    F33's NA now puts {70} back in front of a name it moves to a new line,
+    as it already did for {75} and {74}.
+    Checks:
+    - Unicorn (t_case6f_all.py): the real slot writer, the item-slot
+      handler (0x8009F5B4) and the {6f} handler ran for all 1,703 item
+      IDs that have a name, with no flag, {74}, {75} and {70}. Each case
+      ran with the name at the start of a line and in the middle of one,
+      where F33 moves it. 10,218 runs, 0 wrong (v25: 5,439 wrong).
+    - Unicorn (t_case1c.py): the {1c} catchphrase insertion (0x8009EDBC)
+      ran for every string in the bank, stored as a {6f Dnnn} reference,
+      after {75} and {74}. 0 wrong (v25: 1,886).
+    - Emulator (harness/t_case.py): messages 7350, 7370, 6090, 2821 and
+      8265 were shown on v25 and on v26, with item codes in the slots as
+      the game stores them. v25 shows the wrong items and junk; v26 shows
+      the right names.
+    - test_messages, test_units, test_handbill and test_calls pass. The
+      earlier Unicorn tests give the same results as on v25.
+43. Item codes cut short (v26): a slot is 10 bytes padded with spaces, and
+    0x8009E8D0 gives its length without the trailing spaces. For an item
+    whose low byte is 0x20, that dropped the last byte of {6f hhll}, so
+    the code took the next byte of the message in its place. In message
+    8265 the next byte starts a pause code, so Bucket (0x1520) became
+    0x157F "regal bed", and the rest of the pause code printed as junk.
+    When the length comes out under 4 and the text starts with 0x7F 0x6F,
+    the length is now 4, if the field holds 4 bytes. The loop is rewritten
+    in place, and the check (TFIX, 10 words) follows F31's HSTR. The same
+    tests cover it.
