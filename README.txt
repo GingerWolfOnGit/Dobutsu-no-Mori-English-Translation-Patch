@@ -74,6 +74,10 @@ Emulators
   use FlashRAM saving, which it needs. The ROM header CRC is unchanged.
 - Saves from any earlier version of this patch carry over.
 
+Test save
+- The save file used for initial testing has the player Noah and the town
+  Mori. The town was named Test in earlier builds.
+
 
 Repository layout
 -----------------
