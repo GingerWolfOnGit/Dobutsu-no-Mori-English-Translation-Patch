@@ -1,6 +1,6 @@
 Animal Forest (N64) in English - Revised Translation
 ====================================================
-Version 26
+Version 27
 
 An English version of Animal Forest (Doubutsu no Mori, Nintendo 64, 2001),
 built on Zoinkity's 2010 translation and extensively reworked.
@@ -35,7 +35,8 @@ Highlights
 - No cut-off text:
     - names are never shortened mid-sentence; a full name gets a new line or
       page
-    - long paragraphs are re-wrapped to fit
+    - long paragraphs are re-wrapped to fit, spread evenly and kept clear
+      of the box's right edge
     - senders and dates on letters fit their labels
 - Faithful to the N64 script:
     - holiday and event lines rewritten from the Japanese
@@ -46,13 +47,13 @@ Highlights
     - fixed swapped names: chess pieces, fossils, carpets and K.K. songs
     - every name fits the 16-letter pockets
     - villagers name the right item in trades and sales
+    - raffle tickets carry their full name ("December Ticket")
 - Acres are named like the town map ("Acre E-4") everywhere.
 - Dates read naturally ("Dec. 9").
 - Catchphrases you teach a villager can be up to 7 letters (the translation
   allowed 4).
 
-The full list of changes is in the README.txt that comes with each release.
-Per-version notes are in the CHANGES-vX-to-vY.txt files.
+Every change since v1, newest first, is in CHANGES.txt.
 
 
 Installing
@@ -62,9 +63,9 @@ Installing
      MD5 a4f7c57c180297b2e7ba5a5feb44fe0b
 2. Apply this patch with a BPS patcher, such as Floating IPS (Flips,
    https://github.com/Alcaro/Flips) or an online BPS patcher:
-     Animal Forest (EN) bugfix v26 - apply to Doubutsu no Mori (J).bps
+     Animal Forest (EN) bugfix v27 - apply to Doubutsu no Mori (J).bps
 3. Check the result:
-     MD5 5b84d163483037b54d7489b508053d64
+     MD5 745877ee3b0cb23602936c271205b3d0
 
 The BPS already contains the translation. Don't apply it to an English ROM.
 
@@ -78,7 +79,7 @@ Repository layout
 -----------------
 build_fix.py
     Builds the patched ROM from the English translation ROM. Every fix is
-    labelled (F1-F43).
+    labelled (F1-F47).
 text_rewrites.py, n64_text.py, jp_msg_*.py
     Dialogue rewrites and edits, checked against the Japanese
 handbill_rewrites.tsv, letter-rewrites.txt, header_map.py, footer_map.py
@@ -87,7 +88,9 @@ item_renames.tsv, item_official.tsv
     Item names: shortened names, and official English names per name slot
 reflow.py
     Re-wraps paragraphs that contain names or numbers so they fit the text
-    box
+    box, and re-splits lines that reach too close to its right edge
+scan_wide.py
+    Lists dialogue lines wider than 214 px with names of typical length
 yaz0.py, yaz0enc.c
     Yaz0 decompressor and compressor for code and overlays
 mkbps.py
@@ -123,6 +126,7 @@ Requirements: Python 3, a C compiler, and for the tests unicorn and capstone
     python3 test_units.py    out/patched.z64
     python3 test_handbill.py out/patched.z64
     python3 test_calls.py    out/patched.z64
+    python3 scan_wide.py     out/patched.z64
 
     # Patch against the clean Japanese ROM
     flips --create --bps-delta japanese.z64 out/patched.z64 out/patch.bps
@@ -133,19 +137,13 @@ input ROM stops the build instead of producing a broken one.
 
 Versions
 --------
-Each release comes with a CHANGES-vX-to-vY.txt file. The latest:
-v26  Villagers name the right item in trades and sales; item names in
-     capitals and at the start of a sentence display correctly.
-v25  Official English item names, fixed swapped item names, and acre names
-     that match the town map.
-v24  "From Mom" label fit, natural date format, spelling fixes, 7-letter
-     catchphrases without the bracket overlay.
+CHANGES.txt has the full list of changes for every version.
 
 
 Credits
 -------
 - This project: the bug fixes, code changes, text rewrites and revisions
-  from v1 to v26 GingerWolf
+  from v1 to v27 GingerWolf
 - Zoinkity: the original 2010 English translation, including the English
   font, text engine changes and first translation of the script. This
   project wouldn't exist without it.

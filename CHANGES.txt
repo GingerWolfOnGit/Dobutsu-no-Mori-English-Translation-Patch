@@ -1,0 +1,2204 @@
+Animal Forest (EN) bug-fix patch - all changes
+==============================================
+Every change since v1, newest first. Each version lists what changed, then
+the technical notes for its fixes (addresses, causes and the tests run),
+numbered 1-47 in the order they were added. General notes (emulators, the
+test history, rebuilding the text) and the item name lists follow at the
+end.
+
+Contents
+  v27 ............ no lone words before names, lines clear of the box's
+                   right edge, even re-wrap, "Mori town", raffle tickets
+  v26 ............ villagers name the right item; names in capitals
+  v25 ............ official English item names; acres like the town map
+  v24 ............ "From Mom" label, dates, 7-letter catchphrases, spelling
+  v23 ............ names never cut; a full name starts a new page
+  v22 ............ long names start a new line; re-wrap around names
+  v21 ............ full favourite foods; holiday text; holiday play test
+  v1 - v20 ....... everything up to v20 (summary, version history and
+                   technical notes 1-30)
+  General ........ emulator compatibility, tests run, rebuilding the text
+  Appendix A ..... item names changed in v25 (old -> new)
+  Appendix B ..... item names shortened in v10 (old -> new)
+
+
+==========================================================================
+v27  (changes from v26)
+==========================================================================
+v27 patched ROM MD5: 745877ee3b0cb23602936c271205b3d0
+Saves from v26 (and earlier) work unchanged.
+
+
+What changed
+------------
+Line breaks
+- Some lines left one word on a line of its own before a name. Mitzi's
+  "...Would you possibly like / this / regal wall, mew?" now reads
+  "...Would you possibly like / this regal wall, mew?". Most were
+  villagers giving you an item or asking about one ("Take this / ...",
+  "of my / ...", "here from / ...", "Oh, I'm / ..."). They came from
+  v22's line re-wrap, which treated an item's name and the catchphrase
+  after it as one piece, so the word before them was left on its own.
+- The re-wrap also filled each line in turn, so a paragraph could end
+  with just a word or two on its last line ("...See, it's Noah! I knew
+  it had to be / you."). About 370 paragraphs did. It now spreads the
+  words evenly over the lines, and none do.
+- Lines stay clear of the box's right edge. When nothing narrower fit,
+  the re-wrap allowed lines up to 230 px. Now no line it makes is wider
+  than 214 px with names of typical length, which is about as wide as the
+  translation's own longest lines. The box holds 238 px.
+- 31 messages where the translation itself had a line wider than 214 px
+  are re-split. Examples: the Memory Pak copying messages ("I see. Then
+  I'll copy your data from", 237 px), a villager's "Crazy Redd... You
+  know, he's that", and Tom Nook's "Well, let's at least do something".
+- Across all dialogue, lines wider than 214 px went from 62 in v26 to 2
+  (215 px each), not counting signs and small-text asides.
+- In all of these the words are unchanged; only the line breaks move.
+
+Town name in the pockets
+- The bubble at the top of the pockets showed a gap between the town
+  name and "town" ("Mori    town"). The translation placed "town" as if
+  every letter were a wide Japanese character, so the gap grew with the
+  name. "town" now comes one space after the name ("Mori town") for any
+  town name.
+
+Raffle tickets
+- Raffle tickets were named after the month alone ("December"), which
+  looked cut off. In Japanese they're "<month> raffle ticket", and they're
+  now "January Ticket" through "December Ticket". The new name shows in
+  the pockets and in the bubble over a ticket on the ground.
+- Items on the ground: the bubble over an item holds names up to 40
+  letters and widens to fit, so no name is cut off there. The other item
+  names were checked too. The tickets were the only ones missing part of
+  their name.
+
+
+Technical notes
+---------------
+44. Lonely words before names (v27): F34's word splitter (reflow.py)
+    joins two words that both start with a text code, so that "{29} {28}"
+    (a month and a day) stays on one line. It also joined an item and the
+    catchphrase after it ("{74}{34}," and "{1c}?"), which is about 200 px
+    wide with the widest names, so the word before them could end up
+    alone on a line. Words are now joined only when the first one is
+    codes alone. A scan of every re-wrapped paragraph finds no one-word
+    line before a name, other than one-word sentences on their own line
+    ("Evening.", "Hmm...", "Mercy!") and a debug message. Messages 4613,
+    27, 448, 4424 and 5509 were shown in the emulator on v26 and v27.
+45. Town name in the pockets (v27): inventory_ovl draws the town name as
+    text, then the suffix display list ("mura" in Japanese, "town" here)
+    at x = length * 12 * 0.75 - 34 (+0x27CC). The suffix now goes at the
+    name's width from the game's string-width routine (0x80093620, the
+    one the pockets' item labels use), times 1.0, minus 29.5: -34 plus
+    one space (6 units at 0.75 scale). Three words change; there is no
+    new code.
+    Checks:
+    - Unicorn: 0x80093620 gives 28 for "Mori" and 42 for "Wiggle".
+    - Emulator: "town" now sits one space after "Wiggle", 18 px closer
+      than in v26. With shorter names, the visible part of "town" is
+      where the width puts it. The emulator's video plugins draw a black
+      box over the left of the pockets screen (they don't emulate the
+      background copy), which hides the rest.
+46. Raffle ticket names (v27): class 0x2C has 96 IDs, eight per month
+    (one per ticket count). The class-table name reader (0x8009E3E4,
+    called from 0x80096748) now reads entry k >> 3 for class 0x2C. The
+    code (TKT) is 6 words after SCR, hooked at 0x8009E3FC. The class
+    0x2C table now holds twelve names, "January Ticket" to "December
+    Ticket" (patch_ticket_names), in the space of the old 96 month names.
+    Its other 84 offsets are no longer read.
+    Checks:
+    - Unicorn: all 96 IDs give their month's ticket name, and no other
+      item name changes.
+    - Emulator: the pockets label reads "December Ticket", "September
+      Ticket" and "May Ticket".
+    - The bubble over an item on the ground (0x800CC304, buffer
+      0x800A1028) copies up to 40 characters and sizes itself from the
+      string width. After a ticket was dropped and stepped on in the
+      emulator, the buffer held "December Ticket".
+    - The F42 test (t_case6f_all.py) and the four static tests pass.
+47. Lines near the edge of the box (v27): the dialogue box fits 238 px
+    of text, and 99.9% of the translation's own lines of plain text are
+    213 px or less. The re-wrap (F34) fell back to 230 px with no limit
+    at typical name widths, so a line of plain text could reach 230 px.
+    With 44 alone, Mitzi's line became "...Oh! Would you possibly like
+    this" (230 px).
+    reflow.py changes:
+    (a) Typical widths (linew_typ): names 44 px, catchphrase 36, an item
+        after {74}/{75} or in free slot 2 88 (three in four item names
+        are narrower), a price before "Bells" 36, a count before "weeks",
+        "days" and the like 16, an acre letter or number ("Acre
+        {25}-{26}") 16. Text is measured exactly. The widest-name measure
+        (linew) also counts an acre letter as 16 px. It took free slot 2
+        as a 16-letter item, which made "in Acre {25}-{26}." look too
+        wide to fit.
+    (b) F34 picks the fewest lines the words fit on: 204 px with every
+        name at its widest, or 230 px with the widest names and at most
+        WIDE (214 px) with typical names; 204 px when both need the same
+        number of lines. Among splits into that many lines it takes the
+        least ragged. Costs: a short line before the last (under 120 px),
+        the space left on each line, a last line under 60 px that wasn't
+        that short before, and each pixel over 204 px. A paragraph that
+        keeps its number of lines is replaced only if no line around a
+        name is left short and the result is less ragged. Over the
+        re-wrapped paragraphs, v26 -> v27: lines over 214 px with typical
+        names 32 -> 0; paragraphs ending on a new line under 60 px
+        367 -> 0; short lines with a name before the last line 97 -> 6.
+        1,162 messages are re-wrapped (1,259 in v26).
+    (c) F47 (reflow.rebalance, run after F34): a paragraph with a line
+        over 214 px with typical names is re-split over the same number
+        of lines, or one more where the page has room and no choice. If
+        that can't be done, it's re-split together with the paragraph
+        before or after it, when there's no wait between them; if that
+        changes more than two lines, only for a line over 218 px. The
+        cheapest split is kept: each changed line, a new last line under
+        60 px, an added line and joining two paragraphs all cost. It can
+        break after "..." ("them...|THROUGH"). It keeps a coloured word
+        whole ({50} colours a set number of letters, and the translation
+        never lets one cross a line). A choice after the text stays where
+        it is. No page shows text below its fourth line or has more than
+        seven lines, as on every page of the translation. 31 messages
+        change. Two 215 px lines are left (5094, 5256), as are lines in
+        signs and small-text asides ({05}, {5a}), where the widths don't
+        compare. Messages 1-17 (the developers' tests) and 4370 ({26} is
+        the fish's length there) are skipped.
+    Checks:
+    - test_messages, test_units, test_handbill and test_calls pass.
+    - scan_wide.py (new) lists lines over 214 px with typical names in
+      all dialogue: 62 in v26, 2 in v27 (5094 and 5256, 215 px each). It
+      counts 18 more on pages with sign or small-text layout apart.
+    - 44 and 47 change only the message table and message data, so the
+      Unicorn tests of the game's code are unaffected by them.
+    - Emulator: messages 4613, 4661, 11159, 5222, 2309, 6262, 3400, 4225,
+      78, 238, 6255 and 5353 were shown through the Gyroid. Every page
+      showed the new layout, with nothing cut off or overlapping.
+
+
+==========================================================================
+v26  (changes from v25)
+==========================================================================
+v26 patched ROM MD5: 5b84d163483037b54d7489b508053d64
+Saves from v25 (and earlier) work unchanged.
+
+
+What changed
+------------
+Villagers named the wrong item
+- In trades, sales and talk about what you're carrying, a villager could
+  name a different item from the real one. Scoot offered to buy a
+  "glass-top table" when your pockets held a School Chair, and Ace offered
+  a "cabin chair" that turned out to be a Mochi Pestle.
+- Only the name in the dialogue was wrong. The trade or sale always used
+  the real item.
+- The bug was in the original translation, not in v25's new names. The
+  code that prints a name in lower case ("your school chair") also changed
+  the hidden item number that the name is looked up from. It hit 78 items:
+  48 pieces of furniture (among them the dressers, the totem poles, the
+  Modern set, the drums, the Bowtoids, Harmonoids and Strumboids, the
+  School Chair and the Mochi Pestle), 26 pieces of clothing and the
+  September to December raffle tickets.
+- Lines that put the item's name in capitals ("You really DO have MOCHI
+  PESTLE in your pocket!") showed junk such as "にX" instead of the name.
+  They now show the name.
+- A name at the start of a sentence now starts with a capital letter
+  ("Is that... Glass-top table?"). Before, it came out all lower case.
+  The same goes for a villager's built-in catchphrase at the start of a
+  sentence.
+
+Fifteen more items with a wrong name
+- These items could show as another item with junk after it ("I'd buy
+  your regal bedえす" for a Bucket), or run into the next word:
+  Lovely Armoire, Emi Figurine, Kadomatsu, Exotic Chair, Cola Machine,
+  Bucket, Mega Sproid, Slim Quazoid, Felt Paper, Retro Umbrella, Kiwi
+  Shirt, Bamboo Flooring, Bamboo Wall, Soulful K.K. and the May ticket.
+  Fixed.
+
+
+Technical notes
+---------------
+42. Item names after the case codes (v26): the translation keeps an item
+    in a text slot as the 4-byte code {6f hhll} (writer 0x800BB6A0), and
+    the message dispatcher prints the item's name when it reads on into
+    the code. The case codes {74} (lower case), {75} (capital first
+    letter, then lower case) and {70} (capitals) set flags at 0x8014269C
+    (W+0x28C), which the slot copy 0x8009EB44 applies. That copy also
+    changed the case of the code's own bytes. After {74}/{75}, a low byte
+    0x41-0x5A gained 0x20 (School Chair 0x1244 -> 0x1264 Glass-Top Table,
+    Mochi Pestle 0x1558 -> 0x1578 Cabin Chair). After {70}, the code byte
+    0x6F became 0x4F, a different code.
+    0x8009EB44 is rewritten in place at the same size. Text is converted
+    as before. A text code goes to CODEP (16 words between the F16 code
+    and SCR), which copies 0x7F, the code byte and, for {6f}, its two
+    bytes unchanged. A code doesn't use up the capital-first flag. The
+    flags kept for what the code prints are lower case and capitals (as
+    before), plus capital-first when no character came before the code.
+    F33's NA now puts {70} back in front of a name it moves to a new line,
+    as it already did for {75} and {74}.
+    Checks:
+    - Unicorn (t_case6f_all.py): the real slot writer, the item-slot
+      handler (0x8009F5B4) and the {6f} handler ran for all 1,703 item
+      IDs that have a name, with no flag, {74}, {75} and {70}. Each case
+      ran with the name at the start of a line and in the middle of one,
+      where F33 moves it. 10,218 runs, 0 wrong (v25: 5,439 wrong).
+    - Unicorn (t_case1c.py): the {1c} catchphrase insertion (0x8009EDBC)
+      ran for every string in the bank, stored as a {6f Dnnn} reference,
+      after {75} and {74}. 0 wrong (v25: 1,886).
+    - Emulator (harness/t_case.py): messages 7350, 7370, 6090, 2821 and
+      8265 were shown on v25 and on v26, with item codes in the slots as
+      the game stores them. v25 shows the wrong items and junk; v26 shows
+      the right names.
+    - test_messages, test_units, test_handbill and test_calls pass. The
+      earlier Unicorn tests give the same results as on v25.
+43. Item codes cut short (v26): a slot is 10 bytes padded with spaces, and
+    0x8009E8D0 gives its length without the trailing spaces. For an item
+    whose low byte is 0x20, that dropped the last byte of {6f hhll}, so
+    the code took the next byte of the message in its place. In message
+    8265 the next byte starts a pause code, so Bucket (0x1520) became
+    0x157F "regal bed", and the rest of the pause code printed as junk.
+    When the length comes out under 4 and the text starts with 0x7F 0x6F,
+    the length is now 4, if the field holds 4 bytes. The loop is rewritten
+    in place, and the check (TFIX, 10 words) follows F31's HSTR. The same
+    tests cover it.
+
+
+==========================================================================
+v25  (changes from v24)
+==========================================================================
+v25 patched ROM MD5: 4904b0d6bc5d1d6589251a64aeb3d3ad
+Saves from v24 (and earlier) work unchanged. Item names are not stored in
+the save, so items you already own show their new names.
+
+
+What changed
+------------
+Item names now use the official English names
+- The translation gave items its own names (for example "Strange Shirt").
+  Where the item is also in the English GameCube Animal Crossing, it now
+  has that game's official name ("Splendid Shirt"). Each match was checked
+  against the item's Japanese N64 name, and the clothing list against
+  Nookipedia's Doubutsu no Mori list, so a name is only changed when it
+  really is the same item.
+- 727 names changed. The full old -> new list is in Appendix A.
+- No name was shortened, and every name still fits the 16-letter pockets.
+  The only official name that didn't fit ("Tomato Juice Shirt", 18) keeps
+  the translation's "Tomato Juice Tee".
+- Accented letters aren't in the N64 font, so "Cafe", "Senor" and
+  "Pokemon" are spelled without them. Typos in the official names were
+  not copied: "Tie-Dye" (not "Tie-Die").
+
+Translation mistakes fixed along the way
+- Chess pieces: the four kings and queens had swapped names.
+- Fossils: the triceratops, apatosaurus, stegosaurus and T. rex torsos
+  and tails had swapped names.
+- K.K. Chorale and K.K. March had swapped names.
+- Several carpets showed the name of the carpet next to them (e.g. the
+  cabin rug was "Closed Road", the cracked road "Luna Tile").
+- The mushroom and candy were named "Candy" and "Coconut".
+- The October raffle ticket said "September".
+- Some different items shared one name ("Blue Plaid Shirt", "Hippie
+  Shirt", "Traditional Knit", "Star Shirt", "Blue Chest", "Green Chest",
+  "Asian Chest"); each now has its own.
+- The town map item was named "Shrine"; it's "Town Map".
+
+Kept from the translation (N64-only or no official name)
+- The Famicom games and Disk System, the Party Dress and Tuxedo, the
+  N-Logo Shirt and N64 Logo: these are N64 items; the GameCube has other
+  items in their place.
+- The paintings: the N64 set is different from the GameCube's.
+- The bath tile, bathhouse wall, hardwood floor and dilapidated wall:
+  the GameCube replaced them with other carpets and walls.
+- Raffle tickets keep the month names; flower bags, sapling, Bells,
+  presents and gyroids keep their names (the gyroid names were already
+  the official ones).
+
+
+Acres
+- Officer Copper gave acres as two numbers ("parked somewhere in Acre
+  5-4"). The town map labels rows with letters, as do the board, Tom
+  Nook's errands and the shrine, so Copper now says "Acre E-4"
+  too (the car, Crazy Redd's tent, Wendell, Saharah and Katrina).
+- Villagers who, in the Japanese, live "near your house" were placed in
+  "Acre B" or "Acre 2" (the latter isn't a real acre). They now say "near
+  you" / "near your house" / "your neighbor".
+- The quiz question about catching fish in the ocean said "the F Acres";
+  it now says "Row F", as the board posts do.
+- Every other mention of an acre was checked against the Japanese and
+  already uses the town map's letter-number form ("Acre B-3").
+
+
+Technical notes
+---------------
+40. Official item names (v25): item_official.tsv lists, per name slot, the
+    current name and the new one (963 slots: the main item table plus the
+    per-class tables; clothing, umbrellas, insects and fish have a copy in
+    both and both are changed). patch_item_official checks each current
+    name before replacing it. The fish (0x23), item (0x25) and music
+    (0x2A) class tables grow past their space, so they move into the zero
+    padding at the end of the same file (rom 0xCA0E00 / 0xCA1000 /
+    0xCA1200, still inside the file's vrom range), and their data
+    pointers at 0x8009E3E8 + 4*class are changed in the code. Only one
+    routine reads that pointer table (0x8009E3F4).
+    Checks: every item ID (1704) was looked up with the game's own name
+    routine (0x80096740) in Unicorn: all 727 changed names come out as
+    listed, and every other name is unchanged. test_messages, test_units,
+    test_handbill and test_calls pass.
+41. Copper's acres (v25): Npc_Police +0x7BC puts the event's acre into
+    free slots 2/3 ({26}-{27}) with the number writer 0x8009264C, so the
+    row came out as a digit. The row's call (+0x7FC) now goes to ROWL
+    (0x80096828, after F36's PDM), which writes the row letter (row +
+    0x40) and four spaces for the 5-byte copy. Nook's errands (Npc_Rcn_Guide
+    and Rcn_Guide2) and the shrine (ovl_Shrine) already add 0x40 to the
+    row. ROWL was run in Unicorn for rows 1-6 (A-F). Text edits for messages
+    3409, 3410, 6330, 7405, 9324, 10551 and 10552 are in n64_text.py.
+
+
+==========================================================================
+v24  (changes from v23)
+==========================================================================
+v24 patched ROM MD5: 4070a9077bce8b5495ddd88b4b076428
+Saves from v23 (and earlier) work unchanged.
+
+
+What changed
+------------
+Mailbox labels
+- "From Mom" no longer runs past the edge of the label. The label was
+  sized for the Japanese, where Mom's name plus "from" is shorter. It now
+  gets the same room as letters from villagers, which already fit.
+  Letters from Tom Nook, Redd, Jingle, Katrina, the snowman and the HRA
+  were checked too and already had room.
+
+Dates
+- Dates that showed as two numbers now use the month name, like the rest
+  of the game: Copper says "Well, on Dec. 9," instead of "on 12 9" (also
+  in his Crazy Redd and off-duty lines), and a villager repeating your
+  birthday back says "Dec. 9" instead of "12 9".
+
+Catchphrases
+- Catchphrases you teach a villager can now be up to 7 letters (it was 4,
+  the Japanese limit). Catchphrases that spread from one villager to
+  another keep all 7 letters too. The villagers' built-in catchphrases
+  are unchanged. Nothing in the save moves: each villager already had 7
+  bytes there (4 used by the Japanese game plus 3 spare), and the
+  translation already used all 7 for the built-in catchphrases. Existing
+  4-letter catchphrases keep working.
+- The catchphrase entry box no longer shows the Japanese quote marks (an
+  opening bracket and wave dash, and a full stop and closing bracket that
+  were placed after the fourth letter and so sat on top of longer
+  catchphrases). The text is centred in the box instead.
+
+Spelling
+- Dialogue:
+    diasappearing -> disappearing      neigbors     -> neighbors
+    posession     -> possession        Unbeliveable -> Unbelievable
+    intincts      -> instincts         queazy       -> queasy
+    scandle       -> scandal           Ophiucus     -> Ophiuchus
+    campain       -> campaign (Copper's B.I.P. campaign)
+    "Its a gho..."            -> "It's a gho..."
+    "expect me me to wait"    -> "expect me to wait"
+    "seen YOU around in in a while" -> "seen YOU around in a while"
+- Item names:
+    Lillypad Table   -> Lily Pad Table
+    Mouldy Shirt     -> Moldy Shirt (US spelling, like the rest of the text)
+    Symetrical Shirt -> Symmetric Shirt ("Symmetrical Shirt" is one letter
+                        over the 16-letter pocket limit)
+- Word lists villagers pick from in conversation:
+    red snappper -> red snapper,  lackuster -> lackluster,
+    lullabye -> lullaby
+- Every message, letter, board post, string and item name was run through
+  a spell checker, and scanned for doubled words and common mix-ups
+  (its/it's, your/you're, then/than, "could of", etc.). About 700 words
+  were flagged; nearly all are deliberate (yawns, growls, stretched-out
+  words, puns, names), and those were left alone. "Wacked-out" was left as
+  is, since it's an accepted spelling.
+
+
+Technical notes
+---------------
+36. Dates as two numbers (v24): Officer Copper's event date (Npc_Police,
+   free slots 5/4, "on 12 9") and the birthday a villager repeats back in
+   the zodiac topic (talk overlay 0x815B70, item slots 3/4) put the month
+   in as a number. Everywhere else the game uses F8's month names, so these
+   now read "Dec. 9" too. PDM (0x80096808, blanked vanilla code) replaces
+   the number writer 0x8009264C in Copper's slot loop (Npc_Police +0x8B0):
+   for slot 5 (s0 == 5) it calls F8's month writer and pads the 5-byte
+   copy with a space. BDM (0x800936EC, blanked vanilla code) fills item
+   slot 3 with the month name; the overlay's own call there (+0x3C78) is a
+   relocated jal, so "move a0,s4" before it (+0x3C70) becomes "jal BDM"
+   and BDM returns past that call (ra + 8). Message 11304: "campain" ->
+   "campaign".
+37. "From Mom" on the mailbox label (v24): tag_ovl sizes the label bubble
+   as the longer of "To" + recipient and "From" + sender, adding room for
+   the prefix by sender type. Mom (type 7) got 0x18 (the Japanese suffix
+   was short), so "From Mom" ran past the edge. It now gets 0x28, the same
+   as villagers (tag_ovl +0xDD8). Other senders (villagers, Tom Nook, Redd,
+   Jingle, Katrina, the snowman, HRA) already had room.
+
+Tests on v24: test_messages, test_units, test_handbill and test_calls
+pass. Under Unicorn, PDM writes "Dec. " / "May  " for slot 5, and BDM puts
+"Dec." in item slot 3. The game boots and runs dialogue in the emulator.
+38. Spelling (v24): every message, letter, post, string and item name was
+   run through a spell checker (pyspellchecker + wordfreq) and scanned
+   for doubled words and common mix-ups (its/it's, your/you're, then/than,
+   could of, ...). Almost all of the ~700 flagged words are intentional
+   (yawns, growls, puns, names). Fixed: messages 8926 disappearing, 4197
+   neighbors, 451 possession, 3813 Unbelievable, 4054 instincts, 1876
+   queasy, 6033 scandal, 5440 Ophiuchus, 1306 "It's a gho...", 1232 "me
+   me", 1519 "in in"; strings 1734 red snapper, 963 lackluster, 936
+   lullaby; items Lily Pad Table, Moldy Shirt (US spelling, as elsewhere),
+   Symmetric Shirt ("Symmetrical Shirt" is 17 letters, over the pocket's
+   16). Item fixes go through patch_item_renames and are never longer.
+39. 7-letter catchphrases (v24): a taught catchphrase was kept to 4 letters,
+   the Japanese size of Animal_c+0x4E5. The 3 bytes after it are padding
+   before the contest quest at +0x4EC, and the translation already stores
+   default catchphrases there as a 7-byte {6f Dnnn}+spaces reference, which
+   the {1c} printer (0x8009EDBC) reads as 7 bytes. Taught catchphrases now
+   use all 7, so no save data moves and existing saves keep working:
+   - ledit_ovl: mode 2 ("Catchphrase?") max length 4 -> 7 (mode table +0xA80);
+     the copy into the villager on Done 4 -> 7 (+0x120). The mode-2 edit
+     buffer (0x80885088) is the last 8 bytes of the overlay's bss (vram end
+     0x80885090).
+   - mNpc_SetWordEnding 0x800A9E68 and the new-villager clear 0x800A7A5C:
+     4 -> 7.
+   - ovl_Npc: villagers passing a catchphrase to each other compared and
+     copied 4 bytes (+0x67AC, 0x67CC, 0x67FC, 0x6830, 0x6848): now 7. The
+     stack copy at sp+0x38 has 8 bytes of room.
+   - The catchphrase box (segment_00A94000, the editor graphics; mode-2
+     frame display list +0x1220) drew a strip with the Japanese quote marks:
+     an opening bracket and wave dash, and a full stop and closing bracket
+     placed after the fourth letter, which sat on top of longer catchphrases.
+     The call that draws it (+0x12C0, gSPDisplayList 0x0C0011B8; its
+     texture is used nowhere else) is now a no-op, and the text x moves from
+     140 to 118 (ledit_ovl +0xA68) to centre 7 letters like the other boxes.
+   In the emulator the editor's length limit reads 7 (4 before), and
+   "kerplun" typed in sits centred in the box with no quote marks.
+
+Tests: test_messages, test_units, test_handbill and test_calls pass. The
+two date helpers were run under Unicorn ("Dec." in the month slots). In
+the emulator the game boots and shows dialogue, the catchphrase editor's
+length limit is 7 (4 before), and a 7-letter catchphrase fits the editor
+box with no quote marks (screenshot catchphrase-editor-v24.png).
+
+
+==========================================================================
+v23  (changes from v22)
+==========================================================================
+v23 patched ROM MD5: 16fd99a1496a6fd777f99ab42fb947bc
+Saves from v22 (and earlier) work unchanged.
+
+
+What changed
+------------
+- Names are never shortened any more. In v22 a long name (fish, bug, item,
+  food, etc.) that didn't fit moved to the next line, but on a page that
+  was already four lines long it was still cut to 10 letters. Now, on a
+  full page, the text stops with the "next" arrow and the name starts the
+  next page, whole. Capitalisation is kept ("Mole cricket!" at the start
+  of a sentence).
+- Item names that the game inserts as an item number (things you buy,
+  sell, give or are given) had no width check at all, so a long one could
+  run past the edge of the box. They now get the same treatment: next
+  line, or next page if the page is full.
+
+
+Technical notes
+---------------
+33 (revised). FIT no longer cuts. When a name doesn't fit and there is
+   text before it on the line, FIT returns a line break (page has 3 lines
+   or fewer) or a page break ({04}, new line, {02}), then any pending
+   {75}/{74}, then the text code again, so the name is expanded again at
+   the start of the new line or page. {6f hhll} item names (0x800A0610)
+   now call FIT too (W6, hooked at 0x800A0688).
+
+Tests: test_messages, test_units, test_handbill and test_calls pass.
+Unicorn runs of the real code with long and short names on 1- to 4-line
+pages, for text slots and {6f} item names. In the emulator, a full page
+(message 6262) with "common butterfly" broke to a new page before the
+name, and its choice menu still worked.
+
+
+==========================================================================
+v22  (changes from v21)
+==========================================================================
+v22 patched ROM MD5: aad76d380713ac76161b5734b0afec46
+Saves from v21 (and earlier) work unchanged.
+
+
+What changed
+------------
+- Long names are no longer cut off when they don't fit at the end of a
+  line. A villager asking about a "mole cricket" got "mole crick" (the last
+  letter can also hide under the edge of the box, which is likely the
+  "Mole cric" you saw). Now the name moves to the next line and prints in
+  full, as long as the page has room for one more line. On a page that is
+  already four lines long it is still shortened, as before.
+- Lines that broke too early around names, the town name and item names
+  are re-wrapped, so you get "Don't you think it's stupid / that we don't
+  have a / bakery in Mori?" and "Rhoda really bummed me / out... The way I
+  talk isn't / uncool!" instead of a lone "Mori?" or "Rhoda really". This
+  touches 1,259 messages. A page never gets more lines than before, and
+  pages with choices, signs or coloured text were left alone.
+- Board posts no longer put the Japanese "むら" after the town name ("Mori's
+  Row A", not "Moriむら's Row A").
+- Board posts that name the shop now show the whole name ("Nook's Cranny",
+  "Nookington's") instead of cutting it to 10 letters.
+- Board posts already in your save are stored as text, so a post that
+  already says "Moriむら" keeps it until it scrolls off. New posts are right.
+
+
+Technical notes
+---------------
+33. Names are never cut (v22, v23): F16's fit check (FIT) used to cut a full
+   name that did not fit on its line back to 10 letters ("mole crick").
+   Since v23 FIT never cuts. When the name does not fit and the line has
+   text before the code, FIT returns, in place of the name, a short string
+   (SCR, 0x800A0DD8): a line break if the page has at most 3 lines with
+   text, otherwise a page break ({04}, new line, {02}); then {75}, {70} or
+   {74} if a capitalise / capitals / lower-case flag was pending ({70}
+   since v26; the flags at 0x8014269C are cleared so the copy leaves the
+   codes alone); then the text code
+   itself again (4 bytes for {6f hhll}). The dispatcher reads on into that
+   string, so the code is expanded again at the start of the new line or
+   page, where it fits; a code with nothing before it on its line always
+   gets the whole name. Item names from {6f hhll} (handler 0x800A0610),
+   which had no width check at all, now go through FIT too: W6 is called
+   at 0x800A0688 and copies FIT's result into the handler's name buffer.
+   FIT counts {6f hhll} as 4 bytes. NB (page line count) is in the vanilla
+   minute/second formatters at 0x8009F120 / 0x8009F1A8 (blanked by the
+   translation so both entries slide through NOPs into 0x8009F230; each
+   entry now jumps there). NA and W6 are in the blanked date-formatter
+   area around F8's code (0x800C415C-0x800C43B8).
+34. Re-wrapped lines around names (v22): the translation reserved room for
+   the longest possible name, town or item when it broke lines, which left
+   short lines such as "bakery in|Mori?" or "Rhoda really|bummed me out".
+   reflow.py re-fills a paragraph (lines between sentence ends) when it
+   contains a text code and one of its lines is short (under 120 px with
+   codes at a typical 48 px) or could not fit its longest name (over 238 px).
+   It fills to 204 px (230 px if that changes nothing) with codes at their
+   widest likely width: names, town and catchphrase 64 px, free slots 72,
+   item slots, free slot 2 and slots after {74}/{75} 115 (a 16-letter name),
+   a number before "Bells", "weeks", etc. 40. "{3f} Bells" and date pairs
+   are kept together. A paragraph is replaced only if it uses no more lines
+   than before, so no page grows. Paragraphs with choices, jumps, sign
+   layout ({05}) or coloured text ({50}) are not touched. 1,259 messages
+   changed. Lines that could overflow at the widest names went from 56 to
+   38, and FIT/NLB still guard those at run time. Since v27 an item and the
+   catchphrase after it are no longer kept together (see 44), a paragraph
+   is spread evenly over the fewest lines it fits on, and no line it makes
+   is over 214 px with typical names (see 47).
+35. Board posts (v22): (a) 0x800A5DF4 copies the town name into a post and
+   appends the Japanese suffix "mura" (2 bytes at 0x8010B500), so Ace's
+   treasure post read "Moriむら's Row A". It now returns the length without
+   the suffix (0x800A5E4C addiu v0,v1,0); its two callers are both board
+   posts. Posts already on a board are stored as text in the save and keep
+   the old wording until they scroll off. (b) 0x800A63F8 loaded the shop's
+   name for post slot 1 with a 10-byte limit ("Nook's Cra"). The slot now
+   holds the string code {6f D558+level}, which F21 expands to the whole
+   name ("Nook's Cranny", "Stop 'n Nook", "Nookway", "Nookington's").
+
+Tests on v23: unicorn/t_nl2.py expands slot codes the way the dispatcher
+does: 2-3 line pages get a line break before "mole cricket" / "common
+butterfly", 4-line pages get a page break, {75} still capitalises after the
+break, short names are unchanged. unicorn/t_6f.py does the same for item
+names from {6f}. In the emulator, message 6262 (a full page) with "common
+butterfly" showed "...take my" then a new page starting "common butterfly",
+and its choice menu still worked.
+Tests on v22: test_messages 0 problems, test_units 0 overruns,
+test_handbill 0 cut off / 0 crashes, test_calls 0 unexplained targets.
+unicorn/t_nl.py runs the real loader, setter and expander for fix 33: a
+2- or 3-line page breaks before "mole cricket" / "common butterfly", a
+4-line page still cuts, a short name ("bee") is unchanged, and no break
+is added when no space comes before the code. unicorn/t_hb6f.py shows the
+four shop names whole in a post, and 0x800A5DF4 returns 4 for "Mori".
+In the emulator (harness/t_deep2.py), messages 5884, 8311, 3164, 1044,
+9660, 5664 and 7534 were shown with long and short names and checked in
+screenshots: re-wrapped lines fit the box, "Just|common butterfly minutes
+to go..." breaks before the name, and nothing is cut off.
+
+Tests: test_messages, test_units, test_handbill and test_calls all pass.
+Fix 33 was run under Unicorn with long and short names on 2-, 3- and
+4-line pages. In the emulator, seven changed messages were shown with
+long and short names and checked in screenshots, including the new line
+break before "common butterfly".
+
+
+==========================================================================
+v21  (changes from v20)
+==========================================================================
+v21 patched ROM MD5: 478cc786bd93f92f789a6093d6a8bec5
+Saves from v20 (and earlier) work unchanged.
+
+
+What changed
+------------
+- Villagers' favourite foods and other topics are no longer cut to 10
+  letters ("PB&J sandw" is now "PB&J sandwiches", also "bean burritos",
+  "scrambled eggs", "cinnamon rolls" and others).
+- Holiday lines that described the wrong thing now match the Japanese:
+  * villagers' White Day letters said "Valentine's Day" (six letters); a
+    Valentine's letter's P.S. now mentions White Day as in the Japanese
+  * New Year: a villager still said to make a wish "at the well" instead
+    of at the shrine; the line after the countdown now mentions getting
+    ready for the first shrine visit
+  * moon viewing: two lines about saving a spot in line are now about the
+    moon-viewing dumplings, and a villager who became a fan of moon viewing
+  * a year-end memory said "biking" where the Japanese says the summer
+    morning aerobics
+  * Mom's letters about the Doll Festival, the Children's Day carp
+    streamers, Tanabata and Sports Day had unrelated GameCube text
+- Every holiday and event was started in the emulator on its 2027 date and
+  checked against the game's own event list. All of them begin on the
+  right day, with no crashes:
+    New Year (shrine, Jan 1-3), Valentine's Day, White Day, Cherry Blossom
+    Festival, Spring Sports Fair (Apr 20), Golden Week, Children's Day,
+    Mother's Day (2nd Sunday of May), Father's Day (3rd Sunday of June),
+    bass tourney (Sundays in June), summer morning aerobics, fireworks
+    (Saturdays in August), Harvest Moon and Thirteenth-Night Moon (old lunar
+    calendar), Fall Sports Fair (2nd Monday of October), Halloween, fall
+    fishing tourney (Sundays in November), Toy Day and the New Year's
+    countdown.
+- Letters already in a save keep their old text; new ones use the new text.
+
+
+Technical notes
+---------------
+31. Full strings from the string bank (v21): mString_Load_StringFromRom cuts
+   a string to its buffer (fix 3), and text slots are 10 bytes, so a
+   villager's favourite food "PB&J sandwiches" (string 810) printed as "PB&J
+   sandw". At 0x800C4010 (the clamp) the loader now calls HSTR
+   (0x800A0EB8). When a string is cut for a buffer shorter than 16, HSTR
+   records the full string (up to 16, from the loader's own stack copy)
+   as F16's LASTNAME and the buffer as LASTDEST, as mIN_copy_name_str does
+   for items. F16 then prints the whole string when that buffer is put
+   into a text slot. The clamp itself moves into HSTR. Only credits, the
+   Gyroid door message and a test line are longer than 16; none go into
+   slots. unicorn/t_str.py runs the real loader (cartridge reads stubbed),
+   the item-slot setter and expander: v20 "PB&J sandw all the time!",
+   v21 "PB&J sandwiches all the time!"; the buffer stays 10 bytes.
+32. Holiday text (v21): every message and letter whose Japanese names a
+   holiday or event was compared with the English (holcheck.py). Fixed:
+   2952 and 7547 (New Year shrine visit), 7574 (summer morning aerobics),
+   7862/7863 (moon viewing), letters 103/104/106/107/109/110 (White Day,
+   were "Valentine's"), 112 (P.S. about White Day), and Mom's letters
+   361 (Doll Festival), 365 (carp streamers), 369 (Tanabata; was written
+   as from Dad) and 375 (Sports Day's moving date). Quiz 4631 keeps
+   "Fishing Tourney" in place of the Japanese "moon viewing": choice 0xBC
+   is "Fishing Tourney" in all five quizzes that use it, and the N64
+   tourney is also held twice a year.
+   Event schedule (0x80104B60, 12-byte entries {start m/d/hour, end m/d/hour,
+   event}): day codes 0x80+ are weekday rules (0x90 2nd Sunday, 0x98 3rd
+   Sunday, 0x91 2nd Monday, 0xC8/0xCE every Sunday/Saturday, 0xF8/0xFE last
+   Sunday/Saturday), months 0x58/0x59 are lunar (15th of month 8, 13th of
+   month 9), 0x32 and 0x66-0x6A are travelling visitors. harness/t_ev.py
+   boots the save at a faked date (libfaketime) and reads the active event
+   list (16 records at 0x80139F98). All 18 holidays were run on 2027 dates
+   (plus Toy Day 2026 and a plain day, which has no events): each had its
+   event active, with no crash or CPU fault.
+
+Tests on v21: test_messages 0 problems, test_units 0 overruns,
+test_handbill 0 cut off / 0 crashes, test_calls 0 unexplained targets,
+unicorn/t_str.py (fix 31), and the fix 16 test t_fit11.py gives the same
+output as on v20. The five changed dialogue messages were displayed in
+the emulator and checked in screenshots.
+
+
+==========================================================================
+v1 - v20
+==========================================================================
+Saves from earlier versions work unchanged. Released together as v20.
+
+
+What changed (v1 to v20)
+------------------------
+
+Crashes, freezes and softlocks
+------------------------------
+- Lucky-fortune greetings: six villager greetings (one per personality)
+  left an empty text box that could never be closed. They now end normally.
+- Aerobics instructor: two lines printed junk such as ":*:-" and froze the
+  game. Fixed.
+- Loading a character: the screen could stay black while the town loaded,
+  usually on the first load of a new day. It came from a letter-reading bug
+  in the translation. Fixed.
+- Date-dependent crash: on some dates (for example Wed 25 Nov 2026) the game
+  froze while loading the town. Fixed, and tested on 24 dates including
+  every holiday event.
+- Full pockets: catching a fish or bug with full pockets froze on "Should I
+  swap it for something else?" (the music kept playing). Fixed.
+
+Save and memory safety
+----------------------
+- Long English text overflowed its memory buffers (over 4,000 cases in
+  testing), which could corrupt memory and saves. The game's own length
+  check, which the translation had switched off, is back on.
+- Resetting a villager's catchphrase wrote past its 7-byte slot into that
+  villager's quest data (78 of 218 villagers). Fixed.
+- The catalog wrote long item names past their slots and into the next
+  category's page counters. Fixed.
+
+Text that was cut off, overflowing or missing
+---------------------------------------------
+- 849 letters and bulletin board posts were cut off mid-sentence, because
+  the N64 keeps only 96 bytes and the text had been pasted from the
+  GameCube version. All are rewritten to fit, even with the longest names.
+- Letter greetings and signatures fit ("Notice forNoah" is now "Dear Noah,").
+- Dialogue layout: lines that ran past the edge of the box were rewrapped.
+  5-line pages (the last line was never shown) were split. Doubled spaces
+  were removed. Times keep their zero ("9:05", not "9:5").
+- Item names in dialogue are no longer cut to 10 letters ("That's
+  mesmerizin." is now "That's mesmeric paper.").
+- 172 item names longer than the 16-letter pocket label were given shorter
+  names ("Mesmeric Paper", "Popsicle Tee", "T. Rex Skull"). The full list is
+  in source/item_renames.tsv. The misspellings "Tyranosaurus" and "Gingam"
+  are fixed.
+- Nook's catalog shows whole item names ("Classic Hutch", "Washroom Sink")
+  instead of the first 10 letters.
+- Bulletin board treasure posts show the buried item's name. Before, it was
+  blank ("It's , in the 1 acres").
+- Prices and other values in villager talk showed as "ああああああ" (Wart
+  Jr's bag game, villagers selling furniture, other towns' names, sale
+  dates). They now show the real value.
+- Resetti's long "Today's the day" speech showed Japanese after your name
+  ("Noahえな"). It was slightly too long for the game's text buffer; a few
+  filler words were trimmed. No other message can hit that limit.
+- The Gyroid's default house message fits its 4 x 16 grid.
+
+Japanese text that was never translated
+---------------------------------------
+- 225 dialogue messages, including first-meeting greetings, villagers who
+  just moved in, "haven't seen you in N months" and more.
+  translations-v5.txt lists them.
+- 268 item names: all 127 gyroids, using their GameCube names, plus
+  furniture, plants, bonsai and paintings.
+- 200 words in the menu and string tables, "Pinstripe Paper", and the
+  choices "Play, no saving" and "Quit, no saving".
+- The letter screen prompts "Who's it to?" and "No addresses".
+- The 16 warning bubbles in the pockets menu ("Your pockets are full, so
+  you can't unwrap it!", "Deliveries can't be sold!", "Your letters are
+  full! Throw one away?" and others).
+- Symbols copied from the GameCube font that the N64 shows as Japanese
+  letters ("/" in dates, a dash that showed as "gu", sun and skull marks).
+- Result: no Japanese characters are left anywhere in the game's text.
+
+Faithful to the N64 (GameCube content removed)
+----------------------------------------------
+- Characters who aren't in this game are no longer mentioned: Blathers and
+  the town museum, Mabel and Sable, Kapp'n and the island, Tortimer,
+  Wisp, Don Resetti, Blanca, Franklin and Farley. The Farway Museum, which
+  you mail fossils to, is real in the N64 game and stays.
+- Seasonal talk follows the N64 calendar:
+  * White Day (March 14) instead of "Groundhog Day"
+  * Children's Day carp streamers (May) instead of a "Harvest Festival"
+  * fireworks every Saturday night in August instead of "July 4th"
+  * moon viewing (the Harvest Moon, then the Thirteenth-Night Moon a month
+    later) instead of a "meteor shower"; each moon line shows its own date
+  * Sports Fair on April 20 and the second Monday of October
+  * the New Year shrine instead of the "wishing well"
+  * 24 seasonal lines that were blank are now translated
+- The "tailor", "make your own patterns" and "beach at night" lines are now
+  the N64 conversations they replaced.
+- A line about a Game Boy Advance boat ride is back to the N64 tip about
+  sneaking up on bugs.
+- Bulletin board date notices and Mom's letters follow the N64 list.
+- Quiz answers: "Fireworks Show", "Moon Viewing", "Christmas Eve".
+- The "Adding Messages" notice uses N64 controls (Control Stick, not C Stick).
+
+Dates
+-----
+- Every date, weekday and time in dialogue, notices and letters was checked
+  against the Japanese.
+- Nook's remodel letters: the shop closes two days before it reopens bigger.
+  The letters now say "closed through Dec. 3" or "We'll reopen on Dec. 4".
+  Before, they said "closing Dec. 3, 26", so it looked like the shop
+  closed a day late.
+- Happy Room Academy letters: no wide gap after "Score:", the date reads
+  11-23-2026 like the bulletin board, and the letters are signed "HRA" (also
+  "HRA" as the sender label in your pockets).
+
+Villagers and characters
+------------------------
+- Answering a villager's "Should I move?" question no longer opens the
+  catchphrase editor (whatever you typed became their catchphrase).
+- Resetti's "Say it!" test: an almost-right answer ("Moles rul") now gets
+  "Wrong! Try again!" instead of his "I read what you wrote there!"
+  scolding. All 16 phrases fit the 10-character box and can be typed (see
+  "Typing tips" below).
+
+Bulletin board treasure posts
+-----------------------------
+- Acres are named like the town map: "Acre E-2" (row letter, column
+  number), not "Acre 5-2". Posts that give one coordinate say "Row E" or
+  "Column 2", not "in the 5 acres".
+- Posts already on a board keep the text they were written with. Only new
+  posts change.
+
+
+Typing tips
+-----------
+Text entry limits: your name 6 characters, town name 6, catchphrase 4 (7
+since v24),
+Resetti's phrase 10, request box 10. Spaces count.
+- Capitals: type the letter, then press R to switch its case.
+- "=": type "-" from the symbol page, then press R once (R cycles - = _).
+- "+" and "\" are on the symbol page.
+- Resetti's phrase must match exactly, capitals and spaces included.
+
+
+Not changed on purpose
+----------------------
+- The space before a colon in clock times ("9 :05") is part of the font.
+- Some lines describe GameCube-only things in passing (the Game Boy Advance
+  and the island). They were left alone.
+- Unused NPC names (Tortimer, Blathers and others) remain in an internal
+  name list that no game code reads.
+- Letters and posts already in a save keep their old text. The game stores
+  them as finished text when they are sent.
+
+
+Your save
+---------
+Animal_Forest_EN_bugfix_v20.sav is your save (character Noah) with:
+- the town renamed from "Test" to "Mori" in all 53 places it is stored,
+  in both the main copy and the backup copy, with checksums updated;
+- the three treasure posts already on your board updated to the new acre
+  wording ("Acre E-2", "Column 1", "Column 5").
+It was checked by loading it in the emulator with v20. Back up your old
+save before replacing it.
+
+
+Version history
+---------------
+v1   Fortune-greeting softlock, aerobics freeze, string overflow, catchphrase
+     overflow
+v2   Black-screen crash when loading a character
+v3   849 letters and posts rewritten to fit; Gyroid message; C Stick notice
+v4   Greetings and signatures fit; 268 item names translated; non-N64
+     characters removed
+v5   All remaining Japanese text translated; GameCube symbols replaced
+v6   Date-dependent crash; 24-date play test
+v7   "Should I move?" editor bug; Happy Room Academy letter layout
+v8   Dialogue layout pass (overflowing lines, 5-line pages, spacing, times)
+v9   Full item names in dialogue; letter screen prompts
+v10  Item names shortened to fit the 16-letter pocket label
+v11  Prices and names that showed as "ああああ"; fixes to v9's name code
+v12  Separate dates for the two moon-viewing events
+v13  Item names in board posts and letters; "HRA" label
+v14  Pockets warning bubbles translated
+v15  Seasons, events and dates follow the N64 script
+v16  Full-pockets swap freeze
+v17  Resetti's rude-word check
+v18  Whole names in Nook's catalog; Resetti's long speech
+v19  Nook's remodel letter dates
+v20  Board acres named like the town map
+
+
+Technical notes (fixes 1-30)
+----------------------------
+1. Softlock: six "lucky fortune" villager greetings (msgs 1889, 1891, 1895,
+   1898, 1900, 1904; one per personality type) jumped to GameCube message IDs
+   (0x3057-0x3062) that do not exist on N64. The text box then emptied and
+   could never be closed. These lines now end the conversation normally, the
+   same way the other 12 lines in that set already do.
+
+2. Freeze: two aerobics-instructor lines (msgs 9833, 9834) used a
+   GameCube-only control code (0x63). On N64 it printed ":*:-" or ":.:1" and
+   then hung the game. These lines now end cleanly.
+
+3. Memory/save corruption: the translation had NOP'd out the length check in
+   the game's string loader (mString_Load_StringFromRom, 0x800C401C). Every
+   English string longer than its Japanese buffer wrote past the end of it,
+   overwriting stack frames and save data. That check is restored. Of 7,476
+   test loads, 4,145 overran their buffer before the fix and none do now.
+
+4. Save corruption: when a villager's catchphrase was reset to its default,
+   78 of 218 English catchphrases (8-10 letters) overflowed the 7-byte save
+   field into that villager's contest-quest data. The reset now stores the same
+   7-byte string reference the translation already uses for new villagers.
+
+5. Crash/freeze when loading a character (added in v2): the translation
+   rewrote the routine that reads control codes in letter and mail text
+   (0x8009341C). It kept the text pointer in a register that the code's
+   handler overwrites, and it read one argument from the wrong stack slot.
+   When the game processed certain letters, it read from address 0x53 and
+   crashed. The screen stays black while the town loads, usually on the
+   first load of a new day; a new character with no mail is unaffected.
+   The routine now keeps the pointer on the stack, and the argument is read
+   from the correct slot.
+
+6. Cut-off letters and board posts (v3): the translation pasted GameCube
+   text into letters, bulletin-board posts and notices. The N64 keeps only
+   96 bytes of a letter body, and the GameCube text was often 100-250, so
+   the rest was dropped, often mid-word. Each of the 849 entries is
+   rewritten in shorter English with the same meaning and the same name/item
+   codes. The texts fit in 96 bytes even if every inserted name or item is
+   the longest it can be (10 characters).
+
+7. Gyroid house message (v3): the default "out right now" message is
+   laid out as four lines of 16 characters:
+       Thanks for / coming by! I'm / out right now, / but come on in!
+
+8. Date-dependent crash (v6): the translation blanked the game's original
+   month, day and hour text routines (0x800C40F8-0x800C43B4) and moved its
+   own versions elsewhere. Three overlays still call the old addresses: the
+   event manager, the shop, and one more (0x815B70). Those calls ran through
+   the blank space into the year routine. It wrote up to 10 bytes into a
+   4-8 byte stack buffer, which overwrote a saved pointer. Whether that
+   crashed depended on the date. Wednesday 25 Nov 2026 froze while the
+   town loaded. New month ("Nov."), day and hour ("5 PM")
+   routines are now at the old addresses. They write at most 4, 2 and 5
+   bytes.
+
+9. "Should I move?" replies (v7): in Japanese, a villager who wants to move
+   just asks you to take them along the next time you ride the train. The
+   translation added a question ("Would you miss me?") with two answers.
+   Six of the replies it added (messages 4008, 4608, 5386, 7386, 7397 and
+   10341) contain control code 0C 01 0002. That is the code the game uses
+   to open the villager's text editor, so answering the question opened the
+   catchphrase screen. The code is removed from those six replies. The
+   question and its answers are unchanged.
+10. Happy Room Academy score (v7): the overlay at 0x81D9D0 printed the
+   score right-aligned in a 10-character field and the month in a
+   2-character field, both padded with leading spaces. The left-align flag
+   of mFont_UnintToString is now set for both. The letter code already
+   trims trailing spaces. The overlay was recompressed into its original
+   ROM slot, so dmadata is unchanged.
+
+11. Text that ran past the text box (v8): the box is about 240 pixels
+   wide, and 9 lines in 7 messages were wider. They are rewrapped by hand.
+12. Fifth lines (v8): the box shows 4 lines per page. Pages with 5 lost
+   their last line. They are split at the last sentence end within the
+   first 4 lines.
+13. Doubled spaces (v8): 43 messages had two spaces in a row (sometimes
+   with a pause between them). They are collapsed to one.
+14. Leading zero on minutes and seconds (v8): the translation's minute and
+   second codes add a leading zero only when the byte right before them
+   is ':'. In 13 messages a pause code sat between the colon and the
+   code, so 9:05 printed as "9:5". The colon now comes after the pause.
+15. Game Boy Advance line (v8): message 8198 asked about a GBA link for a
+   boat ride, a GameCube-only feature, and branched to two GameCube
+   replies. It is back to the N64's own tip (from the Japanese text).
+
+16. Full item names in dialogue (v9): the game keeps each text slot
+   ({31}-{35} item strings and the free strings) at 10 bytes, so the
+   translation's longer English names were cut off. The name-copy routine
+   (mIN_copy_name_str; hooked at 0x80096744, which ledit_ovl also calls
+   directly) now also saves the full name (up to 16 characters since v11)
+   in a side buffer. When a slot is filled from that copy, the
+   full name is stored next to the slot. When the slot is printed and still
+   holds the same first 10 letters, the full name is printed instead,
+   measured against the text line (240 px). The 10-byte slots themselves
+   are unchanged, so anything else that reads them sees the old data. The
+   new code and buffers sit in 0x800A0760-0x800A0DD4, part of an area the
+   translation had blanked. They stay below 0x800A0F48 because
+   ovl_Mikanbox and the item-label overlay use 0x800A0F48-0x800A1027.
+17. Letter screen prompts (v9): overlay 0x792700 (ovl__00792700) drew two
+   fixed 12-character Japanese strings. They are replaced with 12-character
+   English ones, and the x offset is changed from -72 to -42.5 px so they
+   stay centred.
+18. Item names over 16 characters (v10): 172 names (266 entries, as
+   clothing and umbrellas are listed twice) are replaced from
+   item_renames.tsv in the main item table and the per-class tables
+   (0x20xx-0x2Fxx). All of them are in one uncompressed file at ROM
+   0xC963B0. Each table is rebuilt in its own space, and no name gets
+   longer.
+19. Text slots 10-19 (v11): the shared handler for codes {36}-{3f} at
+   0x800A1C00 ran addiu v0,v0,-0x12, then subtracted 0x24 again, giving
+   slot = code - 0x36. In vanilla, 0x800A15A0.. pass 10..19 (slot = code -
+   0x2C). It now runs addiu v0,v0,-0x08. Game code writes these slots
+   unchanged (for example, the bag game puts its price in slot 19), so the
+   messages now show what the game set.
+20. Moon dates (v12): messages 2983, 4526, 4527, 6157, 6158, 9998, 9999,
+   10278 and 10279 belong to the 13th-night moon talk in the Japanese
+   script, which uses {3e}{3f} (slots 18-19). The translation wrote
+   {3c}{3d} (the mid-autumn date). They now use {3e}{3f}. 10195 stays as
+   {3c}{3d}: it is in the mid-autumn talk.
+   Not changed and not tested in a real conversation: lines the translator
+   wrote with text codes that the Japanese line at that place never uses.
+   None of them changed in v11.
+   - 9429/9430 ("{39} is a total blast"): slot 13 holds another
+     villager's name elsewhere in the script.
+   - 5128-5303 ({27}/{28}, Controller Pak copy messages).
+   - 6089 ({29}).
+   - 10985, 11287, 11343, 11746/11747: messages the translation reused
+     for new text.
+21. Item names on the board / in letters (v13): letter and board text is
+   built by 0x80093478/0x80093520. Their code dispatcher (0x8009341c) only
+   knows codes below 0x61. The translation stores item names in text slots
+   as an embedded {6f hhll} code (7F 6F + item number). For example, the
+   treasure posts set slot 2 at 0x800a5e90. Only the dialogue window
+   understands that code, so board posts and letters showed nothing there.
+   The slot replacer (0x80092fc4) now checks the text it just inserted. If
+   it starts with {6f}, the code is replaced by the name (up to 16
+   characters, within the buffer limit). The new code is in two blank runs
+   at 0x80093760 and 0x800938a0. Only codes that give a plain name are
+   expanded: items (0x1xxx, 0x2xxx), translation strings (0xDxxx) and
+   special names (0xExxx). Posts 504 and 510 were reworded so the name has
+   room on its line. Post 500 was shortened so that a 16-letter item and a
+   6-letter villager fit in 96 bytes.
+22. HRA letter label (v13): tag_ovl drew the sender of Happy Room Academy
+   letters as the first 10 bytes of "Happy Room Academy" (+0x9E3C,
+   length set at +0x8A6C). It now draws "HRA" (length 3).
+23. Pockets warnings (v14): the warning bubbles in the pockets menu come
+   from overlay ovl__0079A290 (ROM 0x728FB0), which the translation never
+   touched. Each line is {f32 x, f32 y, char *text, u32 len}; each message
+   is {lines *, count, f32 sx, f32 sy}. sx/sy scale the bubble (half-width
+   120*sx), and the text is drawn at full size from x. The English text
+   needs 485 bytes; the Japanese used 316. So most of it lives in two
+   blank runs of the code segment (0x80065550 and 0x80093900; removed
+   functions, nothing points in, zero in RAM). The overlay's relocation
+   file (ROM 0x729960) has the entries for those pointers removed, so they
+   are not shifted when the overlay loads. Lines are centred on 120*sx.
+   Bubbles whose text needs more room are scaled up a little (widest line
+   at most 170*sx, the same ratio as the widest Japanese line).
+   unicorn/t_warn.py runs the game's own text loop for all 16 messages and
+   prints each line's position against the bubble.
+24. N64 seasons and events (v15): n64_text.py holds the rewritten
+   messages (by id), two small date edits inside the translation's own
+   wording, the board notices / Mom's letters (letter bank 358-458) and two
+   quiz choice ids (2781, 4624) put back to the Japanese "fireworks" answer.
+   The choice-string bank (table 0xAF5BD0, data 0x1290000) entry 0xBF is
+   "Moon Viewing". All lines are wrapped by glyph width (4 lines a page).
+25. Full-pockets swap freeze (v16): message 4936 used control code {62};
+   the Japanese has {5e}, which hands the yes/no answer back to the
+   player. {62} has no handler. Its table entry (0x80117D4C) points at the
+   tail of another function and its size entry says 36 bytes, so the
+   message window hung. Now {5e}; every other message was checked and
+   only uses codes that have a real handler.
+26. Resetti's rude-word list (v17): strings 1216-1247. His overlay
+   (ovl_Npc_Majin3) checks only the first 2/3/4/5/6/7 characters of each
+   word, using the Japanese word lengths. The English words were longer,
+   so "Moles suck" became "Moles", "I + reset" became "I + ", and so on,
+   and a near-miss of his phrase was treated as an insult. The words are
+   now exactly the length the check uses, and none appears in any of his
+   16 phrases. The phrase check runs first, so a correct answer always
+   passes. Editor limits: 10 characters, 1 line, and wrapping at 192 px.
+27. Catalog names (v18): catalog_ovl copies each page's 7 names into
+   10-byte slots (mIN_copy_name_str) and draws 10 characters. Since F18,
+   names can be 16 characters, and the copy wrote all of them, spilling
+   into the next slot and, from row 7, into the next category's page
+   counters. The slots now get exactly 10 characters (helper CSAFE), and
+   each valid row is drawn with its full 16-character name (helper CDRAW,
+   which uses the full-name buffer from F16). Both helpers sit in the
+   blank code area after F16 (0x800A0E00-0x800A0EB0). The overlay changes
+   three jal instructions.
+28. Message buffer limit (v18): the message buffer is 1024 bytes. Inserting
+   the player's name adds the name plus a 6-byte colour code (8-10 bytes).
+   If the result would pass 1024, the game skips moving the text along but
+   still writes the name, overwriting what follows. Message 9489 (1017
+   bytes) was the only one over; it is now 994. Every other message stays
+   under 1024 even with the longest names and strings inserted.
+29. Shop remodel letters 24-26 (v19): ovl_Shop_Level stores the upgrade
+   date D. The shop is closed from D-2 and upgrades on D. Letters 24/25
+   (shop levels 0-1) get D-1 and say, in Japanese, "closed until
+   {date}". Letter 26 (levels 2-3) gets D and says "reopening planned
+   for {date}". {24}{25}{26} are month, day and year. The English now
+   says "closed through {month} {day}" and "We'll reopen on {month}
+   {day}", and drops the year.
+30. Treasure post coordinates (v20): the board filler at 0x800A5E58 puts
+   the buried block's row (z, 1-5) in {27} and column (x, 1-5) in {28},
+   as digits; in Japanese they are "{27}-chome {28}-banchi". The town
+   map labels rows A-F, so {27} is now a letter ('@' + row, one
+   instruction at 0x800A5EB4). Posts 498-513 that use only one of them
+   say "Row {27}" / "Column {28}". Posts already on a board keep their
+   old text.
+
+
+==========================================================================
+General technical notes
+==========================================================================
+Controller wording
+------------------
+Dialogue that names buttons already uses N64 controls (R Button for the
+map, L+R+Z to quit the Famicom, Control Stick). The one GameCube reference
+was the "C Stick" board notice, fixed in v3. Lines that mention the Game Boy
+Advance (the island and similar) describe GameCube-only features. They are
+left as they were.
+
+Emulator compatibility
+----------------------
+Only data past the first 1 MB was changed, and the DMA table was left alone,
+so the header CRC is still 0290AEB9 67A3B6C1. Mupen64Plus-based emulators,
+including Delta, find the game by that CRC and choose FlashRAM saving, which
+this game needs. Verified in mupen64plus 2.5.9 ("Save type: 3").
+
+Tests run
+---------
+- test_messages.py: checks all 11,752 messages against the N64 engine
+  (jump targets, control codes, terminators, buffer size).
+  Original ROM: 14 problems. Fixed ROM: 0.
+- test_units.py: runs the game's real MIPS code from each ROM under Unicorn
+  and checks every string load and every villager's catchphrase reset for
+  writes outside the buffer. Original ROM: 4,145 overruns and 78 villagers
+  writing into quest data. Fixed ROM: 0 and 0.
+- harness/t_softlock.py: boots the ROM in mupen64plus, plays to the K.K.
+  intro, sends a real conversation into the given message and presses A.
+    original 1889 / 1904 -> stuck on an empty box, never closes
+    original 9833        -> game freezes
+    fixed 1889 1891 1895 1898 1900 1904 9833 9834 -> box closes, game goes on
+    controls: unchanged line 1890 on the original ROM and 1887 on the fixed
+    ROM both close normally (shows the test isn't flagging every line)
+
+- harness/t_save3.py: loads a real save and records the faulted thread if
+  the game crashes. With the user's save (character Noah, town Test):
+    unfixed translation: froze in 2 of 6 runs (CPU exception, bad address
+                         0x53, in the letter text routine)
+    v1 fix:              also froze (the bug was not touched by v1)
+    v2 fix:              10 of 10 runs reached town, on both the
+                         interpreter and dynarec CPU cores
+
+- test_handbill.py (v3): runs the game's own letter loader under Unicorn
+  for all 982 letter/board entries. It checks the read size, writes outside
+  the 96-byte body, and crashes. It fills every name/item slot with 10
+  characters, the worst case, and checks that no rewritten text is cut off.
+  Unfixed: reads up to 112 bytes, 851 entries cut off.
+  v3: reads at most 104 bytes, 0 rewritten entries cut off, 0 crashes.
+- v3 also passed test_messages (0 problems), test_units (0 overruns) and
+  3 of 3 save loads to town with the user's save.
+
+- v4: test_messages 0 problems, test_units 0 overruns, test_handbill 0
+  cut off; the user's save loaded to town 2 of 2 times. On the build just
+  before (one letter signature different), Resetti's full lecture, which
+  includes an edited line, played through to the end.
+
+- v5: the same tests pass, the save loads to town 2 of 2 times, Resetti's
+  lecture plays through, and translated messages 19, 55 and 189 were shown
+  in a live conversation in the emulator (screenshots checked).
+
+- v12: static tests pass. In the emulator, message 4526 showed slots
+  18-19 ("Sept. 13th"), not 16-17, and 9429 showed slot 13.
+
+- v11: static tests pass. In the emulator, messages that use codes {3f},
+  {38}{39} and {36} showed slots 19, 12-13 and 10 ("1,200 Bells", "Dec.
+  25th", "Oldtown") rather than slots 9, 2-3 and 0. Full item names still
+  work with the new layout ("mesmeric paper", "modern tv stand",
+  "popsicle tee"). The 66-message dialogue sample, and save, continue,
+  quit and reload, all ran with no faults.
+
+- v10: test_messages, test_units, test_handbill and test_calls all
+  pass. No item name over 16 characters is left. In the emulator, the
+  pocket labels read "Mesmeric Paper", "Popsicle Tee" and "Modern TV
+  Stand" in full.
+
+- v9: test_messages 0 problems, test_units 0 overruns, test_handbill 0
+  cut off, test_calls 0 unexplained targets. Fix 16 was run under Unicorn
+  on a live RAM image (short and long names, tight lines, free and item
+  slots). In the emulator, 7 shop/prize/trade messages were shown through
+  a real conversation with long item names, and all were checked in
+  screenshots. The 66-message dialogue sample from v8 played through with
+  no faults. Save, continue, quit and reload with the user's save also
+  worked. The letter-screen prompts were checked in the rebuilt overlay
+  only; they were not seen on screen.
+
+- v6 date test (harness/run_dates.sh, t_date.py, sum_dates.py): runs the
+  emulator with the system clock faked (libfaketime). It loads the user's
+  save, sits through Resetti if he appears, then walks around at random,
+  talks to anyone it bumps into and enters buildings, for about 13,000
+  frames per date. Results on v6, all 24 dates: no crash, no CPU
+  exception, no conversation that could not be closed.
+    Dates: every day Sun 22 - Sat 28 Nov 2026 (Thursday 26 is the Harvest
+    Festival), Wed 2 Dec, Toy Day (24 Dec), New Year's Eve, New Year's
+    Day, a winter day, Valentine's Day, the spring and fall sports days,
+    April Fools', cherry blossoms, morning aerobics, 4 July, fireworks,
+    harvest moon, Halloween, a clock set far from the save's date (time
+    travel), and a far-future year.
+    Event messages that played: Fishing Tourney, New Year's Countdown,
+    "visit the shrine" (New Year), Happy Holidays (Toy Day), Cherry Blossom
+    Festival, morning aerobics, Halloween (Jack's trick-or-treat played
+    through, including the prank when you give no candy).
+  The same Wednesday 25 Nov load crashed on v5 and on the original
+  translation, and loads to town on v6.
+  Things that repeat in the logs but are not bugs: the walker sometimes
+  keeps talking to the Gyroid or the Porter. The Porter repeats "I can't
+  read the Memory Pak" because no Controller Pak is plugged in.
+- test_calls.py (v6): a static check. It finds every call, from the main
+  code and every overlay, into code the translation blanked out. Original
+  translation: 6 targets. v6: 3, all reviewed and harmless. One is a data
+  table in two overlays that looks like calls. The other two are the
+  minute and second routines, which the translation emptied on purpose so
+  they fall through into its own number routine. The time line "at 5:11
+  p.m." was checked on screen.
+- v8 dialogue check: a width and line-count scan of all 11,752 messages,
+  using the font width table at 0x80106AF4 and the 4-line box. It also
+  checks for doubled spaces, a space before punctuation, a missing space
+  after punctuation and doubled words. On v8 the only hits are clock lines
+  that fit once real digits are filled in. In the emulator, 133 villager
+  lines were shown through the Gyroid with your save (all displayed and
+  closed). That gave 409 pages, and I looked at every one. Real villager
+  conversations (for example Wart Jr) were also captured during free
+  roaming. In those emulator shots, "ザマス あああ" and "ああああ" are only
+  the Gyroid's blank catchphrase and town fillers.
+- v7: saving your save on 23 Nov produced the letter "Score: 255 points. /
+  Your house is too / small to lay out. / 11-23-2026", signed "HRA".
+  Messages 4608 and 10341 were shown in the emulator: no editor opens and
+  both close normally. No message in the bank contains code 0C 01 0002
+  any more.
+- v6 also passes test_messages (0 problems), test_units (0 overruns) and
+  test_handbill (0 cut off, 0 crashes).
+
+Rebuilding the text
+-------------------
+v5 translations: source/jp_msg_a.py ... jp_msg_d.py and jp_strings.py;
+check_jp.py checks that every control code is kept, lines fit and each box
+has at most 4 lines. jp_msgs_original.txt is the Japanese source.
+
+v4 text changes are in source/header_map.py, footer_map.py and
+text_rewrites.py. jpcharmap.json (from Cuyler36's ACSE save editor) decodes
+the Japanese text; gyroid names come from Nookipedia.
+
+source/handbill_rewrites.tsv holds every rewritten letter (one line per
+entry id). source/rewrite/validate.py checks the length, line width and
+control codes of the rewrites in source/rewrite/batch_*.tsv against the
+originals in orig.json.
+
+Name list
+---------
+The NPC name list in the string bank still contains Tortimer, Blathers,
+Mabel, Sable, Kapp'n, Wisp, Blanca, Franklin and Farley. No game code loads
+those entries, so they were left alone.
+
+Not covered
+-----------
+This is not a full audit of the translation. The patch also changed NPC names
+from 6 to 8 bytes in some routines. I checked several of those call sites but
+not all of them. A save round-trip (play, save, reload) was not automated. The new letter text
+was checked by running the game's code, not by reading every letter on
+screen in the game.
+
+
+==========================================================================
+Appendix A - item names changed in v25 (old -> new)
+==========================================================================
+Furniture (268)
+---------------
+  Halloween Closet   -> Spooky Wardrobe
+  Classic Closet     -> Classic Wardrobe
+  Blue Closet        -> Blue Wardrobe
+  Locker             -> Office Locker
+  Christmas Closet   -> Jingle Wardrobe
+  Regal Closet       -> Regal Armoire
+  Cabana Closet      -> Cabana Wardrobe
+  Cabin Closet       -> Cabin Wardrobe
+  Lovely Closet      -> Lovely Armoire
+  Green Closet       -> Green Wardrobe
+  Pear Closet        -> Pear Wardrobe
+  Ranch Closet       -> Ranch Wardrobe
+  Modern Cabinet     -> Modern Wardrobe
+  Asian Closet       -> Exotic Wardrobe
+  Christmas Chest    -> Jingle Dresser
+  Regal Chest        -> Regal Dresser
+  Cabana Chest       -> Cabana Dresser
+  Cabin Chest        -> Cabin Dresser
+  Lovely Chest       -> Lovely Dresser
+  Halloween Chest    -> Spooky Dresser
+  Green Chest        -> Green Dresser
+  Pear Chest         -> Pear Dresser
+  Ranch Chest        -> Ranch Dresser
+  Classic Chest      -> Classic Vanity
+  Blue Chest         -> Blue Bureau
+  Asian Chest        -> Exotic Bureau
+  Kiddie Chest       -> Kiddie Dresser
+  Kiddie Closet      -> Kiddie Wardrobe
+  Paulownia Chest    -> Dresser
+  Stair Chest        -> Tansu
+  Electric Fan       -> Fan
+  Low Table          -> Tea Table
+  Folding Screen     -> Screen
+  Floor Cushion      -> Zabuton
+  Lily Pad Table     -> Lily-Pad Table
+  Red Sofa Chair     -> Red Armchair
+  Brazier            -> Hibachi
+  Gas Range          -> Stove
+  White Loveseat     -> Cream Sofa
+  Tea Cupboard       -> Tea Tansu
+  Guitar             -> Folk Guitar
+  Steel Guitar       -> Country Guitar
+  Electric Guitar    -> Rock Guitar
+  Hina Dolls         -> Hinaningyo
+  Papa Teddy         -> Papa Bear
+  Momma Teddy        -> Mama Bear
+  Baby Teddy         -> Baby Bear
+  Classic Cupboard   -> Classic Hutch
+  Classic Bureau     -> Classic Desk
+  Classic Hutch      -> Classic Cabinet
+  Study Desk         -> Writing Desk
+  Niko Kokeshi       -> Keiko Figurine
+  Shino Kokeshi      -> Yuki Figurine
+  Toki Kokeshi       -> Yoko Figurine
+  Tae Kokeshi        -> Emi Figurine
+  Nori Kokeshi       -> Maki Figurine
+  Michi Kokeshi      -> Naomi Figurine
+  Oya Totem Pole     -> Eagle Pole
+  Maa Totem Pole     -> Raven Pole
+  Ara Totem Pole     -> Bear Pole
+  Sate Totem Pole    -> Frog Woman Pole
+  Stove              -> Space Heater
+  Cabana Sofa        -> Cabana Armchair
+  Lovely Table       -> Lovely End Table
+  Lovely Sofa        -> Lovely Armchair
+  Study Chair        -> Writing Chair
+  Ranch Sofa         -> Ranch Couch
+  Ranch Sofa Chair   -> Ranch Armchair
+  Ranch Desk         -> Ranch Tea Table
+  Ranch Shelf        -> Ranch Hutch
+  PC Desk            -> Computer
+  Xylophone          -> Vibraphone
+  Biwa               -> Biwa Lute
+  Bongo              -> Conga Drum
+  Orange Chair       -> Ruby Econo-Chair
+  Yellow Chair       -> Gold Econo-Chair
+  Green Chair        -> Jade Econo-Chair
+  Lovely Dresser     -> Lovely Vanity
+  Timpani            -> Timpano Drum
+  Speaker            -> Nice Speaker
+  Doodled Desk       -> Graffiti Desk
+  Worn School Desk   -> Towel Desk
+  32in. TV           -> Wide-Screen TV
+  Lovely Stand       -> Lovely Table
+  New Year's Pine    -> Kadomatsu
+  Mirror Rice Cake   -> Kagamimochi
+  Small Shrine       -> Low Lantern
+  Shrine             -> Tall Lantern
+  Famous Shrine      -> Pond Lantern
+  Shoe Locker        -> Cubby Hole
+  Love Note Locker   -> Letter Cubby
+  Sturdy Chair       -> Heavy Chair
+  Worn Chair         -> Towel Chair
+  Science Lab Desk   -> Science Table
+  Assembly Podium    -> Stepstool
+  Shinto Shrine      -> Shrine Lantern
+  Sideways Barrel    -> Keg
+  Vaulting Box       -> Vaulting Horse
+  Openwork Table     -> Glass-Top Table
+  Red Flower Table   -> Tulip Table
+  Orange Bud Table   -> Daffodil Table
+  White Bud Table    -> Iris Table
+  Celadon Vase       -> Blue Vase
+  Red Flower Chair   -> Tulip Chair
+  Orange Bud Chair   -> Daffodil Chair
+  White Bud Chair    -> Iris Chair
+  Western Toilet     -> Toilet
+  Bidet Toilet       -> Super Toilet
+  Pineboard Table    -> Pine Table
+  Pineboard Chair    -> Pine Chair
+  Brown Vase         -> Tea Vase
+  Ping Pong Table    -> Table Tennis
+  Cabin Cuckoo       -> Cabin Clock
+  Model Train        -> Train Set
+  Drinking Bird      -> Water Bird
+  Roly-Poly Doll     -> Wobbelina
+  Asian Bench        -> Exotic Bench
+  Asian Chair        -> Exotic Chair
+  Asian Chest        -> Exotic Chest
+  Asian Lamp         -> Exotic Lamp
+  Asian Screen       -> Exotic Screen
+  Asian Table        -> Exotic Table
+  Modern Stool       -> Modern Den Chair
+  Modern TV Stand    -> Modern Cabinet
+  Modern Loveseat    -> Modern Sofa
+  Modern Low Table   -> Modern Table
+  Blue Chest         -> Blue Dresser
+  Green Loveseat     -> Green Bench
+  Green Chest        -> Green Pantry
+  Cabin Sofa         -> Cabin Couch
+  Cabin Sofa Chair   -> Cabin Armchair
+  Cabin Sideboard    -> Cabin Bookcase
+  Bromeliad          -> Bromeliaceae
+  Palm               -> Coconut Palm
+  Happiness Tree     -> Dracaena
+  Gum Tree           -> Rubber Tree
+  Parlor Palm        -> Fan Palm
+  Grape Table        -> Grapefruit Table
+  Dracaena           -> Corn Plant
+  Money Tree         -> Pachira
+  Flat Cactus        -> Cactus
+  Deer Scarer        -> Deer Scare
+  Black Pine         -> Pine Bonsai
+  White Pine         -> Mugho Bonsai
+  Red Pine Bonsai    -> Ponderosa Bonsai
+  Victory Daruma     -> Giant Dharma
+  Daruma             -> Dharma
+  Small Daruma       -> Mini-Dharma
+  Cornel Bonsai      -> Jasmine Bonsai
+  Prebbles Delight   -> Executive Toy
+  Striped Cone       -> Traffic Cone
+  Hazard Cone        -> Striped Cone
+  Traffic Cone       -> Orange Cone
+  Red Dispenser      -> Cola Machine
+  Firethorn Bonsai   -> Hawthorn Bonsai
+  Worksite Fence     -> Fence
+  Vinyl Fence        -> Plastic Fence
+  Work Zone Fence    -> Fence and Sign
+  White Dispenser    -> Soda Machine
+  Retro Dispenser    -> Pop Machine
+  Brown Barrel       -> Brown Drum
+  Green Barrel       -> Green Drum
+  Red Barrel         -> Red Drum
+  Drink Dispenser    -> Juice Machine
+  Girders            -> Iron Frame
+  Trash Bin          -> Trash Can
+  Blue Trash Can     -> Garbage Pail
+  Red Melon Chair    -> Watermelon Chair
+  Gold Melon Chair   -> Melon Chair
+  Traffic Robot      -> Robotic Flagman
+  Steel Trash Can    -> Garbage Can
+  Refuse Can         -> Trash Bin
+  Viola              -> Violin
+  Grand Piano        -> Ebony Piano
+  Fusen Basin        -> Zen Basin
+  Wheelbarrow        -> Handcart
+  Stone Basin        -> Wash Basin
+  Jack 'o Lantern    -> Jack-O'-Lantern
+  Lighted Sign       -> Warning Sign
+  Arrow Sign         -> Detour Arrow
+  Common Rock        -> Garden Stone
+  Tall Rock          -> Standing Stone
+  Detour Ahead       -> Route Sign
+  Road Work Sign     -> Men Working Sign
+  Hard Hat Area      -> Caution Sign
+  Long Stone Basin   -> Temple Basin
+  Halloween Bed      -> Spooky Bed
+  Spooky End Table   -> Jack-in-the-Box
+  Halloween Chair    -> Spooky Chair
+  Spooky Bookshelf   -> Spooky Bookcase
+  Halloween Sofa     -> Spooky Sofa
+  Halloween Table    -> Spooky Table
+  Mossy Rock         -> Mossy Stone
+  Pointy Rock        -> Leaning Stone
+  Dark Rock          -> Dark Stone
+  U.F.O.             -> Flying Saucer
+  Wedded Rocks       -> Stone Couple
+  Pond               -> Garden Pond
+  Spacesuit          -> Spaceman Sam
+  Halloween Clock    -> Spooky Clock
+  Halloween Lamp     -> Spooky Lamp
+  Asian Bed          -> Exotic Bed
+  Asian Low Table    -> Exotic End Table
+  Wash Tub           -> Bucket
+  Weight Scale       -> Scale
+  Washroom Sink      -> Faucet
+  Bath Stools        -> Spa Chair
+  Cabana Dresser     -> Cabana Vanity
+  Cabana Rack        -> Cabana Bookcase
+  Heating Pad        -> Bath Mat
+  Bath               -> Spa Tub
+  Spooky Dresser     -> Spooky Vanity
+  Bath Counter       -> Clerk's Booth
+  Modern Table       -> Modern End Table
+  Partition          -> Spa Screen
+  Regal Dresser      -> Regal Vanity
+  Bathhouse Locker   -> Bath Locker
+  Milk Crate         -> Milk Fridge
+  Teaset             -> Tea Set
+  Tom Nook Photo     -> Nook's Portrait
+  Gramophone         -> Phonograph
+  Record Player      -> Turntable
+  Juke Box           -> Jukebox
+  Retro Boom Box     -> High-End Stereo
+  Deluxe Stereo      -> Hi-Fi Stereo
+  Christmas Lamp     -> Jingle Lamp
+  Christmas Chair    -> Jingle Chair
+  Christmas Rack     -> Jingle Shelves
+  Christmas Sofa     -> Jingle Sofa
+  Christmas Bed      -> Jingle Bed
+  Christmas Clock    -> Jingle Clock
+  Christmas Table    -> Jingle Table
+  Christmas Piano    -> Jingle Piano
+  Aya Kokeshi        -> Aiko Figurine
+  American Clock     -> Kitschy Clock
+  Radio              -> Tape Deck
+  Green Clock        -> Glow Clock
+  Antique Clock      -> Odd Clock
+  Glass Clock        -> Cube Clock
+  Money Cat          -> Lucky Cat
+  Black Money Cat    -> Lucky Black Cat
+  Tanooki            -> Tanuki Figurine
+  8-Foot Xmas Tree   -> Big Festive Tree
+  White King         -> White Queen
+  Black King         -> Black Queen
+  White Queen        -> White King
+  Black Queen        -> Black King
+  4-Foot Xmas Tree   -> Festive Tree
+  Kiddie Sofa        -> Kiddie Couch
+  Tokonoma           -> Alcove
+  Sunken Hearth      -> Hearth
+  Mop Bucket         -> Mop
+  Tricera Torso      -> Tricera Tail
+  Triceratops Tail   -> Tricera Torso
+  T. Rex Skull       -> T-Rex Skull
+  T. Rex Torso       -> T-Rex Tail
+  T. Rex Tail        -> T-Rex Torso
+  Apato Torso        -> Apato Tail
+  Apatosaurus Tail   -> Apato Torso
+  Stego Torso        -> Stego Tail
+  Stegosaurus Tail   -> Stego Torso
+  Pteranodon Skull   -> Ptera Skull
+  Plesiosaur Skull   -> Plesio Skull
+  Plesiosaur Neck    -> Plesio Neck
+  Plesiosaur Torso   -> Plesio Torso
+  Fossilized Amber   -> Amber
+  Snowman Loveseat   -> Snowman Sofa
+  Snowman Cabinet    -> Snowman Wardrobe
+
+Clothing (210)
+--------------
+  Fiery Shirt        -> Flame Shirt
+  Footprint Shirt    -> Paw Shirt
+  Plum Layered Tee   -> Wavy Pink Shirt
+  Futuristic Shirt   -> Future Shirt
+  Bright Check Tee   -> Bold Check Shirt
+  Gaudy Tartan Tee   -> Bad Plaid Shirt
+  Simple Lined Tee   -> Speedway Shirt
+  Traditional Knit   -> Folk Shirt
+  Flower Shirt       -> Daisy Shirt
+  Sepia Layers Tee   -> Wavy Tan Shirt
+  Bold Border Tee    -> Rugby Shirt
+  Berry Gingham      -> Sherbet Gingham
+  Orange Plaid Tee   -> Yellow Tartan
+  Berry Border Tee   -> Gelato Shirt
+  Tattered Shirt     -> Patched Shirt
+  Formal Kimono      -> Somber Robe
+  Red Gym Uniform    -> Red Sweatsuit
+  Blue Gym Uniform   -> Blue Sweatsuit
+  Red Parka          -> Red Puffy Vest
+  Blue Parka         -> Blue Puffy Vest
+  Green Yukata       -> Summer Robe
+  White Yukata       -> Bamboo Robe
+  Blue Chroma Tee    -> Dark Polka Shirt
+  White-Blue Shirt   -> Lite Polka Shirt
+  Mandarin Shirt     -> Citrus Shirt
+  Christmas Coat     -> Jingle Shirt
+  Pink Flower Tee    -> Blossom Shirt
+  Cool Knit          -> Icy Shirt
+  Embossed Shirt     -> Crewel Shirt
+  Polynesian Shirt   -> Tropical Shirt
+  Fall Tartan Tee    -> Fall Plaid Shirt
+  Red Net Shirt      -> Fiendish Shirt
+  Green Knit         -> Chevron Shirt
+  Persian Shirt      -> Botanical Shirt
+  Arabian Shirt      -> Anju's Shirt
+  Cafe Shirt         -> Kaffe's Shirt
+  Purple Yukata      -> Lavender Robe
+  Blue Lattice Tee   -> Blue Grid Shirt
+  Cyan Tartan Tee    -> Blue Tartan
+  Gracie Shirt       -> Gracie's Top
+  Orange Dyed Tee    -> Orange Tie-Dye
+  Grape Dyed Shirt   -> Purple Tie-Dye
+  Melon Dyed Shirt   -> Green Tie-Dye
+  Blue Hawaii Tee    -> Blue Tie-Dye
+  Berry Dyed Tee     -> Red Tie-Dye
+  1-Ball Shirt       -> One-Ball Shirt
+  2-Ball Shirt       -> Two-Ball Shirt
+  3-Ball Shirt       -> Three-Ball Shirt
+  4-Ball Shirt       -> Four-Ball Shirt
+  5-Ball Shirt       -> Five-Ball Shirt
+  6-Ball Shirt       -> Six-Ball Shirt
+  7-Ball Shirt       -> Seven-Ball Shirt
+  8-Ball Shirt       -> Eight-Ball Shirt
+  9-Ball Shirt       -> Nine-Ball Shirt
+  Snow Camouflage    -> Arctic Camo
+  Camouflage Shirt   -> Jungle Camo
+  Blue Lined Shirt   -> Racer Shirt
+  Number 6 Decken    -> Racer 6 Shirt
+  Spider Shirt       -> Spiderweb Shirt
+  Simple Knit        -> Neo-Classic Knit
+  Royal Garment      -> Noble Shirt
+  Green Cardigan     -> Turnip Top
+  Flower Power Tee   -> Oft-Seen Print
+  Blue One-Piece     -> Ski Sweater
+  Orange Costume     -> Circus Shirt
+  Color Tile Tee     -> Patchwork Top
+  Hippie Shirt       -> Mod Top
+  Cute Woven Shirt   -> Hippie Shirt
+  Pretty Woven Tee   -> Rickrack Shirt
+  Waitress Uniform   -> Diner Uniform
+  Circuit Shirt      -> Shirt Circuit
+  Arrow Shirt        -> U R Here Shirt
+  Nordic Dress       -> Yodel Shirt
+  Stained Glass      -> Prism Shirt
+  Hay Shirt          -> Straw Shirt
+  Ramen Shirt        -> Noodle Shirt
+  Trendy Shirt       -> Moody Blue Shirt
+  Sky Shirt          -> Cloudy Shirt
+  Brown Sweater      -> Familiar Shirt
+  Light Knit         -> Desert Shirt
+  Rainbow Knit       -> Aurora Knit
+  Snowy Knit         -> Winter Sweater
+  Rectangle Shirt    -> Go-Go Shirt
+  Green Plaid Tee    -> Jade Check Print
+  Blue Plaid Shirt   -> Blue Check Print
+  Plain Check Tee    -> Red Grid Shirt
+  White Shirt        -> Floral Knit
+  Sunset Shirt       -> Sunset Top
+  Prismatic Shirt    -> Chain-Gang Shirt
+  Floral Knit        -> Spring Shirt
+  Teddy Shirt        -> Bear Shirt
+  Tie-Dye Floral     -> Silk Bloom Shirt
+  Pop Floral Shirt   -> Pop Bloom Shirt
+  Neon Floral Tee    -> Loud Bloom Shirt
+  Pink Chinese Tee   -> Hot Spring Shirt
+  Blue Chinese Tee   -> New Spring Shirt
+  Blue Gradient      -> Deep Blue Tee
+  Popsicle Tee       -> Snowcone Shirt
+  Arbor Shirt        -> Ugly Shirt
+  Used Tarp Shirt    -> Sharp Outfit
+  Tie-Dye Shirt      -> Painter's Smock
+  Spades Shirt       -> Spade Shirt
+  Plum Shirt         -> Blossoming Shirt
+  Peach Shirt        -> Peachy Shirt
+  Hand-Dyed Shirt    -> Static Shirt
+  Hippie Shirt       -> Groovy Shirt
+  Vivid Border Tee   -> Loud Line Shirt
+  Purple Check Tee   -> Dazed Shirt
+  Red-White Rugger   -> Red Bar Shirt
+  Blue Striped Tee   -> Blue Stripe Knit
+  Earthtone Knit     -> Earthy Knit
+  Cute Knit          -> Spunky Knit
+  Traditional Knit   -> Deer Shirt
+  Blue Plaid Shirt   -> Blue Check Shirt
+  Light Border Tee   -> Light Line Shirt
+  Chic Pinstripe     -> Blue Pinstripe
+  Chic Border Tee    -> Lime Line Shirt
+  Mario Shirt        -> Big Bro's Shirt
+  Green Border Tee   -> Green Bar Shirt
+  Lemon Border Tee   -> Yellow Bar Shirt
+  Sarugaku Knit      -> Monkey Shirt
+  Fantasy Dress      -> Polar Fleece
+  Pattern Knit       -> Ancient Knit
+  Aquatic Knit       -> Fish Knit
+  Blue Chevron Tee   -> Vertigo Shirt
+  Hazy Shirt         -> Misty Shirt
+  Izumo Shirt        -> Stormy Shirt
+  Hearts Shirt       -> Heart Shirt
+  Plain Pinstripe    -> Yellow Pinstripe
+  Clubs Shirt        -> Club Shirt
+  Luigi Shirt        -> Li'l Bro's Shirt
+  Trad Knit          -> Argyle Knit
+  Primitive Shirt    -> Caveman Tunic
+  Red Check Tee      -> Cafe Shirt
+  Ancient Shirt      -> Tiki Shirt
+  Ace Shirt          -> A Shirt
+  No.1               -> No. 1 Shirt
+  No.2               -> No. 2 Shirt
+  No.3               -> No. 3 Shirt
+  No.4               -> No. 4 Shirt
+  No.5               -> No. 5 Shirt
+  No.23              -> No. 23 Shirt
+  No.67              -> No. 67 Shirt
+  BB                 -> BB Shirt
+  Black-Red Rugger   -> Beatnik Shirt
+  Star Shirt         -> Big Star Shirt
+  Sporty Shirt       -> Orange Pinstripe
+  Starry Night Tee   -> Twinkle Shirt
+  Purple Dot Tee     -> Funky Dot Shirt
+  Symmetric Shirt    -> Crossing Shirt
+  Strange Shirt      -> Splendid Shirt
+  Shaggy Shirt       -> Jagged Shirt
+  Border & Denim     -> Denim Shirt
+  I Love 64          -> I Love 64 Shirt
+  Cheery Dot Tee     -> Gumdrop Shirt
+  Hotel Uniform      -> Concierge Shirt
+  Mint Shirt         -> Fresh Shirt
+  Twill Weave        -> Far-Out Shirt
+  Striking Shirt     -> Striking Outfit
+  Red Plaid Tee      -> Red Check Shirt
+  Strawberry Check   -> Berry Gingham
+  Lemon Plaid Tee    -> Lemon Gingham
+  Clown Shirt        -> Jester Shirt
+  Pink Tartan Tee    -> Pink Tartan
+  Dark Tartan Tee    -> Waffle Shirt
+  Grey Tartan Tee    -> Gray Tartan
+  Carp Banner Tee    -> Windsock Shirt
+  Mystical Shirt     -> Trendy Top
+  Green Circle Tee   -> Green Ring Shirt
+  White Circle Tee   -> White Ring Shirt
+  Caltrop Tee        -> Snappy Print
+  Scrollwork Tee     -> Chichi Print
+  Wave Print Shirt   -> Wave Print
+  Gambler's Shirt    -> Checkerboard Tee
+  Farmhand's Smock   -> Subdued Print
+  Knotted Shirt      -> Airy Shirt
+  Marble Tee         -> Coral Shirt
+  Fur Coat           -> Leather Jerkin
+  Zebra Shirt        -> Zebra Print
+  Tiger Stripe Tee   -> Tiger Print
+  Holstein Shirt     -> Cow Print
+  Leopard Tee        -> Leopard Print
+  Hazard Shirt       -> Danger Shirt
+  Yellow Dot Tee     -> Big Dot Shirt
+  Puzzle Shirt       -> Puzzling Shirt
+  Central Asia Tee   -> Exotic Shirt
+  Plover Shirt       -> Houndstooth Knit
+  Solemn Knit        -> Uncommon Shirt
+  Yellow Tweed Tee   -> Dapper Shirt
+  Asian Bell Knit    -> Gaudy Sweater
+  Fancy Asian Knit   -> Cozy Sweater
+  Black Tea Knit     -> Comfy Sweater
+  Classical Dress    -> Classic Top
+  Floral Dress       -> Vogue Top
+  Violet Costume     -> Laced Shirt
+  Pink Tweed Shirt   -> Natty Shirt
+  Yellow Dress       -> Citrus Gingham
+  Nouveau Shirt      -> Cool Shirt
+  Pastel Bloom Tee   -> Dreamy Shirt
+  Aloha Floral Tee   -> Flowery Shirt
+  Cabbageworm Tee    -> Caterpillar Tee
+  Millefeuille Tee   -> Shortcake Shirt
+  Comma Shirt        -> Whirly Shirt
+  Lightning Tee      -> Thunder Shirt
+  Giraffe Shirt      -> Giraffe Print
+  Brown Tiled Tee    -> Swell Shirt
+  Mushroom Tee       -> Toad Print
+  Color Mosaic Tee   -> Mosaic Shirt
+  Embroidered Tee    -> Fetching Outfit
+  Spring Gingham     -> Melon Gingham
+
+Umbrellas (21)
+--------------
+  Pinwheel Parasol   -> Gelato Umbrella
+  Pop Umbrella       -> Mod Umbrella
+  Daisy Parasol      -> Petal Parasol
+  Pink Parasol       -> Gingham Parasol
+  Cyan Parasol       -> Plaid Parasol
+  Lace Parasol       -> Lacy Parasol
+  Gorgeous Parasol   -> Elegant Umbrella
+  Melon Parasol      -> Dainty Parasol
+  Dandy Umbrella     -> Bumbershoot
+  Old Umbrella       -> Batbrella
+  Modern Umbrella    -> Checked Umbrella
+  Iris Parasol       -> Lotus Parasol
+  Paper Umbrella     -> Paper Parasol
+  Red Dot Umbrella   -> Polka Parasol
+  Tarp Umbrella      -> Sharp Umbrella
+  Archery Shield     -> Twig Parasol
+  Chinese Umbrella   -> Noodle Parasol
+  Kabuki Umbrella    -> Hypno Parasol
+  Flower Umbrella    -> Pastel Parasol
+  Work Umbrella      -> Retro Umbrella
+  Snow Umbrella      -> Icy Umbrella
+
+Insects (4)
+-----------
+  Purple Emperor     -> Purple Butterfly
+  7-Spot Ladybug     -> Spotted Ladybug
+  Praying Mantis     -> Mantis
+  Giant Stag         -> Giant Beetle
+
+Fish (1)
+--------
+  Goby               -> Freshwater Goby
+
+Carpets (55)
+------------
+  Red Carpet         -> Plush Carpet
+  Chic Carpet        -> Classic Carpet
+  Red Tile Floor     -> Checkered Tile
+  Old Wood Floor     -> Old Flooring
+  Honeycomb Floor    -> Red Tile
+  Plain Wood Floor   -> Birch Flooring
+  Mossy Floor        -> Mossy Carpet
+  18-Tatami Floor    -> 18 Mat Tatami
+  8-Tatami Floor     -> 8 Mat Tatami
+  Fruit Rug          -> Citrus Carpet
+  Closed Road        -> Cabin Rug
+  Luna Tile          -> Closed Road
+  Sand Rug           -> Lunar Surface
+  Zen Garden         -> Sand Garden
+  Halloween Carpet   -> Spooky Carpet
+  Blue Tile          -> Green Rug
+  Regal Rug          -> Blue Flooring
+  Ranch Rug          -> Regal Carpet
+  Nuevo Tile         -> Ranch Flooring
+  Cabana Rug         -> Modern Tile
+  Resort Floor       -> Cabana Flooring
+  Snowy Carpet       -> Snowman Carpet
+  European Floor     -> Plaza Tile
+  Elegant Floor      -> Kitchen Tile
+  Flowery Carpet     -> Ornate Rug
+  Pine & Mat Floor   -> Tatami Floor
+  Bamboo Floor       -> Bamboo Flooring
+  Kitchen Floor      -> Kitchen Flooring
+  Rough Stone        -> Charcoal Tile
+  Marble Floor       -> Stone Tile
+  Imperial Floor     -> Imperial Tile
+  Plush Carpet       -> Opulent Rug
+  Flagstone Floor    -> Slate Flooring
+  Yellow Vinyl       -> Ceramic Tile
+  Gorgeous Carpet    -> Fancy Carpet
+  Oxhide Rug         -> Cowhide Rug
+  Steel Floor        -> Steel Flooring
+  Office Floor       -> Office Flooring
+  Egyptian Floor     -> Ancient Tile
+  Persian Rug        -> Exquisite Rug
+  Vacant Lot         -> Sandlot
+  Christmas Carpet   -> Jingle Carpet
+  Open Meadow        -> Daisy Meadow
+  Footpath           -> Sidewalk
+  Catacomb Floor     -> Basement Floor
+  Chessboard Tile    -> Chessboard Rug
+  Colorful Floor     -> Kiddie Carpet
+  Woven Mat          -> Shanty Mat
+  Desert Floor       -> Saharah's Desert
+  Library Carpet     -> Tartan Rug
+  Palace Floor       -> Palace Tile
+  Island Floor       -> Tropical Floor
+  Choo-Choo Mat      -> Playroom Rug
+  Kitsch Floor       -> Kitschy Tile
+  Green Vinyl        -> Diner Tile
+
+Wallpaper (50)
+--------------
+  Classic Wall       -> Chic Wall
+  Chic Wall          -> Classic Wall
+  Pretty Wallpaper   -> Parlor Wall
+  Inlaid Tile Wall   -> Blue-Trim Wall
+  Green Stucco       -> Plaster Wall
+  Lovely Wallpaper   -> Lovely Wall
+  Bamboo Screens     -> Exotic Wall
+  New England Wall   -> Mortar Wall
+  Gold Fusama        -> Gold Screen Wall
+  Tearoom Wall       -> Tea Room Wall
+  Fruity Wallpaper   -> Citrus Wall
+  Log Cabin          -> Cabin Wall
+  Blue Tarpaulin     -> Blue Tarp
+  Starry Sky         -> Lunar Horizon
+  Bamboo Fence       -> Garden Wall
+  Halloween Wall     -> Spooky Wall
+  Green Wallpaper    -> Green Wall
+  Regal Wallpaper    -> Regal Wall
+  Ranch Wallpaper    -> Ranch Wall
+  Modern Wallpaper   -> Modern Wall
+  Resort Wall        -> Cabana Wall
+  Snowy Wallpaper    -> Snowman Wall
+  European Wall      -> Plaza Wall
+  Oriental Lattice   -> Lattice Wall
+  Flowery Wall       -> Ornate Wall
+  Modern Shrine      -> Modern Screen
+  Renaissance Wall   -> Stately Wall
+  Town Hall          -> Manor Wall
+  Nuevo Wall         -> Mod Wall
+  Rose Wallpaper     -> Rose Wall
+  Wood Walls         -> Wood Paneling
+  Egyptian Wall      -> Ancient Wall
+  Chinese Wall       -> Exquisite Wall
+  Vacant Lot Mural   -> Sandlot Wall
+  Christmas Wall     -> Jingle Wall
+  Wilderness Mural   -> Meadow Vista
+  Roadside Mural     -> Tree-Lined Wall
+  Mosaic Tile Wall   -> Mosaic Wall
+  Stained Windows    -> Arched Window
+  Catacomb Walls     -> Basement Wall
+  Casino Wall        -> Backgammon Wall
+  Colorful Wall      -> Kiddie Wall
+  Sheet Metal        -> Shanty Wall
+  Factory Wall       -> Industrial Wall
+  Desert Mural       -> Desert Vista
+  Colonial Lattice   -> Floral Wall
+  Island Wall        -> Tropical Vista
+  Playroom Walls     -> Playroom Wall
+  Kitsch Wallpaper   -> Kitschy Wall
+  Groovy Wallpaper   -> Groovy Wall
+
+Stationery (46)
+---------------
+  Air Mail           -> Airmail Paper
+  Glitter Paper      -> Sparkly Paper
+  Craft Paper        -> Danger Paper
+  Washi Paper        -> Essay Paper
+  Country Paper      -> Ranch Paper
+  Sheet Iron Paper   -> Steel Paper
+  Floral Paper       -> Blossom Paper
+  Ivy Paper          -> Vine Paper
+  Summer Sky Paper   -> Cloudy Paper
+  Blossom Paper      -> Petal Paper
+  Snowfall Paper     -> Snowy Paper
+  Rainy Paper        -> Rainy Day Paper
+  Pond Paper         -> Deep Sea Paper
+  Snow Night Paper   -> Starry Sky Paper
+  Sepia Paper        -> Daisy Paper
+  Morning Glory      -> Bluebell Paper
+  Autumn Paper       -> Maple Leaf Paper
+  Asian Paper        -> Woodcut Paper
+  Scrolled Paper     -> Octopus Paper
+  Christmas Paper    -> Festive Paper
+  Townscape Paper    -> Skyline Paper
+  Parchment Paper    -> Museum Paper
+  Stage Paper        -> Stageshow Paper
+  Layered Paper      -> Thick Paper
+  Chinese Paper      -> Noodle Paper
+  Trim Paper         -> Neat Paper
+  Exotic Paper       -> Parchment
+  Pinstripe Paper    -> Cool Paper
+  Gorgeous Paper     -> Elegant Paper
+  Lace Paper         -> Lacy Paper
+  Polkadot Paper     -> Polka-Dot Paper
+  Daisy Paper        -> Dizzy Paper
+  Strawberry Paper   -> Hot Neon Paper
+  Blue Paper         -> Cool Neon Paper
+  Hawaiian Paper     -> Aloha Paper
+  Mushroom Paper     -> Woodland Paper
+  Vine Paper         -> Ivy Paper
+  Angelic Paper      -> Wing Paper
+  Cursed Paper       -> Dragon Paper
+  Hazy Paper         -> Misty Paper
+  Colorful Paper     -> Simple Paper
+  Mesmeric Paper     -> Mystic Paper
+  Industrial Paper   -> Lattice Paper
+  Floret Paper       -> Dainty Paper
+  New Year's Paper   -> New Year's Card
+  Octopi Paper       -> Inky Paper
+
+Music (54)
+----------
+  KK March           -> K.K. Chorale
+  KK Chorale         -> K.K. March
+  KK Waltz           -> K.K. Waltz
+  KK Swing           -> K.K. Swing
+  KK Jazz            -> K.K. Jazz
+  KK Fusion          -> K.K. Fusion
+  KK Etude           -> K.K. Etude
+  KK Lullaby         -> K.K. Lullaby
+  KK Aria            -> K.K. Aria
+  KK Samba           -> K.K. Samba
+  KK Bossa           -> K.K. Bossa
+  KK Calypso         -> K.K. Calypso
+  KK Salsa           -> K.K. Salsa
+  KK Mambo           -> K.K. Mambo
+  KK Reggae          -> K.K. Reggae
+  KK Ska             -> K.K. Ska
+  KK Tango           -> K.K. Tango
+  KK Faire           -> K.K. Faire
+  Aloha KK           -> Aloha K.K.
+  Lucky KK           -> Lucky K.K.
+  KK Condor          -> K.K. Condor
+  KK Steppe          -> K.K. Steppe
+  KK Dynasty         -> Imperial K.K.
+  KK Casbah          -> K.K. Casbah
+  KK Safari          -> K.K. Safari
+  KK Folk            -> K.K. Folk
+  KK Rock            -> K.K. Rock
+  Rockin' KK         -> Rockin' K.K.
+  KK Ragtime         -> K.K. Ragtime
+  KK Gumbo           -> K.K. Gumbo
+  The K Funk         -> The K. Funk
+  KK Blues           -> K.K. Blues
+  Soulful KK         -> Soulful K.K.
+  KK Soul            -> K.K. Soul
+  KK Cruisin         -> K.K. Cruisin'
+  KK + Song          -> K.K. Love Song
+  KK D & B           -> K.K. D & B
+  KK Techno          -> K.K. Technopop
+  DJ KK              -> DJ K.K.
+  KK Country         -> K.K. Country
+  Surfin' KK         -> Surfin' K.K.
+  KK Ballad          -> K.K. Ballad
+  Comrade KK         -> Comrade K.K.
+  KK Lament          -> K.K. Lament
+  Speedy KK          -> Go K.K. Rider!
+  KK Dirge           -> K.K. Dirge
+  KK Western         -> K.K. Western
+  Mr. KK             -> Mr. K.K.
+  Cafe KK            -> Cafe K.K.
+  KK Parade          -> K.K. Parade
+  Senor KK           -> Senor K.K.
+  KK Song            -> K.K. Song
+  I + You            -> I Love You
+  2 Days Ago         -> Two Days Ago
+
+Other items (17)
+----------------
+  Fishing Pole       -> Fishing Rod
+  Video Tape         -> Videotape
+  Notebook           -> Organizer
+  GB Pocket          -> Pokemon Pikachu
+  Manga              -> Comic Book
+  Photo Album        -> Picture Book
+  GameBoy            -> Game Boy
+  Pitfall Seed       -> Pitfall
+  Fortune            -> Fortune Slip
+  Shrine             -> Town Map
+  Candy              -> Mushroom
+  Coconut            -> Candy
+  September          -> October
+  Gift Bag           -> Grab Bag
+  10-Turnip Bundle   -> 10 Turnips
+  50-Turnip Bundle   -> 50 Turnips
+  Wilted Turnips     -> Spoiled Turnips
+
+
+==========================================================================
+Appendix B - item names shortened in v10 (old -> new)
+==========================================================================
+Names longer than the 16-letter pocket label, shortened in v10. Some were
+changed again in v25 (Appendix A).
+
+  100-Turnip Bundle                 -> 100 Turnips
+  4' Christmas Tree                 -> 4-Foot Xmas Tree
+  8' Christmas Tree                 -> 8-Foot Xmas Tree
+  Apatosaurus Skull                 -> Apato Skull
+  Apatosaurus Torso                 -> Apato Torso
+  Asian Small Table                 -> Asian Low Table
+  Autumn Tartan Shirt               -> Fall Tartan Tee
+  Bathhouse Counter                 -> Bath Counter
+  Beautiful Painting                -> Beautiful Art
+  Berry Gingam Shirt                -> Berry Gingham
+  Black & Red Rugger                -> Black-Red Rugger
+  Black Pine Bonsai                 -> Black Pine
+  Blue Chevron Shirt                -> Blue Chevron Tee
+  Blue Chinese Shirt                -> Blue Chinese Tee
+  Blue Chroma Shirt                 -> Blue Chroma Tee
+  Blue Gradient Shirt               -> Blue Gradient
+  Blue Hawaii Shirt                 -> Blue Hawaii Tee
+  Blue Lattice Shirt                -> Blue Lattice Tee
+  Blue One-Piece Dress              -> Blue One-Piece
+  Blue Rubber Umbrella              -> Blue Umbrella
+  Blue Striped Shirt                -> Blue Striped Tee
+  Bright Border Shirt               -> Bold Border Tee
+  Bright Checkered Shirt            -> Bright Check Tee
+  Brown Tiled Shirt                 -> Brown Tiled Tee
+  Cabbageworm Shirt                 -> Cabbageworm Tee
+  Cabin Coffee Table                -> Cabin Low Table
+  Cabin Cuckoo Clock                -> Cabin Cuckoo
+  Caltrop Print Shirt               -> Caltrop Tee
+  Carp Streamer Shirt               -> Carp Banner Tee
+  Central Asian Shirt               -> Central Asia Tee
+  Cheery Polkadot Shirt             -> Cheery Dot Tee
+  Cherry Blossom Paper              -> Blossom Paper
+  Classic Dining Cabinet            -> Classic Hutch
+  Classic Grandfather Clock         -> Classic Clock
+  Classic Wallpaper                 -> Classic Wall
+  Classroom Wood Floor              -> Classroom Floor
+  Color Mosaic Shirt                -> Color Mosaic Tee
+  Colored Tile Shirt                -> Color Tile Tee
+  Construction Fence                -> Worksite Fence
+  Construction Paper                -> Craft Paper
+  Construction Zone Ahead           -> Road Work Sign
+  Construction Zone Fence           -> Work Zone Fence
+  Crimson Plaid Shirt               -> Red Plaid Tee
+  Cursed Night Paper                -> Cursed Paper
+  Cyan Plaid Parasol                -> Cyan Parasol
+  Cyan Tartan Shirt                 -> Cyan Tartan Tee
+  Desert Camouflage                 -> Desert Camo
+  Doodled School Desk               -> Doodled Desk
+  Dramatic Painting                 -> Dramatic Art
+  Embroidered Flower Shirt          -> Embroidered Tee
+  Emperor Butterfly                 -> Purple Emperor
+  Famicom Disk System               -> Disk System
+  Fire Extinguisher                 -> Extinguisher
+  Flower Power Shirt                -> Flower Power Tee
+  Flower Print Umbrella             -> Flower Umbrella
+  Flowery Wallpaper                 -> Flowery Wall
+  Fluorescent Floral Shirt          -> Neon Floral Tee
+  Freeform Stone Tile               -> Flagstone Floor
+  Gaudy Tartan Shirt                -> Gaudy Tartan Tee
+  Giant Stag Beetle                 -> Giant Stag
+  Green Border Shirt                -> Green Border Tee
+  Green Circle Shirt                -> Green Circle Tee
+  Green Plaid Shirt                 -> Green Plaid Tee
+  Green Stucco Wall                 -> Green Stucco
+  Green Vinyl Floor                 -> Green Vinyl
+  Grey Tartan Shirt                 -> Grey Tartan Tee
+  Halloween Bookshelf               -> Spooky Bookshelf
+  Halloween Dresser                 -> Spooky Dresser
+  Hawaiian Floral Shirt             -> Aloha Floral Tee
+  Japanese Formal Dress             -> Formal Kimono
+  Japanese Writing Paper            -> Washi Paper
+  Lemon Plaid Shirt                 -> Lemon Plaid Tee
+  Leopard-Print Shirt               -> Leopard Tee
+  Light Border Shirt                -> Light Border Tee
+  Lightning Print Shirt             -> Lightning Tee
+  Longheaded Locust                 -> Long Locust
+  Love Letter Locker                -> Love Note Locker
+  Lovely Standing Lamp              -> Lovely Lamp
+  Marble Print Shirt                -> Marble Tee
+  Mesmerizing Paper                 -> Mesmeric Paper
+  Mille-Feuille Shirt               -> Millefeuille Tee
+  Mint Gingham Shirt                -> Mint Gingham
+  Modern Coffee Table               -> Modern Low Table
+  Modern Entertainment Center       -> Modern TV Stand
+  Morning Glory Paper               -> Morning Glory
+  Mosaic Tile Floor                 -> Mosaic Tile
+  Mushroom Print Shirt              -> Mushroom Tee
+  New England Stonework             -> New England Wall
+  Nintendo Umbrella                 -> Nintendo Parasol
+  Old Sewing Machine                -> Sewing Machine
+  Orange Dyed Shirt                 -> Orange Dyed Tee
+  Orange Flower Chair               -> Orange Bud Chair
+  Orange Flower Table               -> Orange Bud Table
+  Orange Tartan Shirt               -> Orange Plaid Tee
+  Pastel Floral Shirt               -> Pastel Bloom Tee
+  Peerless Painting                 -> Peerless Art
+  Petite Flowers Paper              -> Floret Paper
+  Pink Chinese Shirt                -> Pink Chinese Tee
+  Pink Flower Print Shirt           -> Pink Flower Tee
+  Pink Plaid Parasol                -> Pink Parasol
+  Pink Tartan Shirt                 -> Pink Tartan Tee
+  Pinwheel Umbrella                 -> Pinwheel Parasol
+  Plain Checkered Shirt             -> Plain Check Tee
+  Plain Vertically Striped Shirt    -> Plain Pinstripe
+  Plum Layered Shirt                -> Plum Layered Tee
+  Prebble's Delight                 -> Prebbles Delight
+  Pretty Woven Shirt                -> Pretty Woven Tee
+  Pteranodon Left Wing              -> Ptera Left Wing
+  Pteranodon Right Wing             -> Ptera Right Wing
+  Purple Checked Shirt              -> Purple Check Tee
+  Purple Dotted Shirt               -> Purple Dot Tee
+  Pyracantha Bonsai                 -> Firethorn Bonsai
+  Red & White Rugger                -> Red-White Rugger
+  Red Checkered Shirt               -> Red Check Tee
+  Red Drink Dispenser               -> Red Dispenser
+  Red Polka Dot Umbrella            -> Red Dot Umbrella
+  Red Watermelon Chair              -> Red Melon Chair
+  Retro Drink Dispenser             -> Retro Dispenser
+  Rough Stone Floor                 -> Rough Stone
+  School Shoe Locker                -> Shoe Locker
+  Scrollwork Print Shirt            -> Scrollwork Tee
+  Sepia Layered Shirt               -> Sepia Layers Tee
+  Seven-Spotted Ladybug             -> 7-Spot Ladybug
+  Simple Lined Shirt                -> Simple Lined Tee
+  Snowflake Umbrella                -> Snow Umbrella
+  Snowman Refrigerator              -> Snowman Fridge
+  Snowy Night Paper                 -> Snow Night Paper
+  Somber Tartan Shirt               -> Dark Tartan Tee
+  Spooky Nightstand                 -> Spooky End Table
+  Spring Gingham Shirt              -> Spring Gingham
+  Stained Glass Shirt               -> Stained Glass
+  Stained Glass Windows             -> Stained Windows
+  Starry Night Shirt                -> Starry Night Tee
+  Stegosaurus Skull                 -> Stego Skull
+  Stegosaurus Torso                 -> Stego Torso
+  Strawberry Border Shirt           -> Berry Border Tee
+  Strawberry Dyed Shirt             -> Berry Dyed Tee
+  Strawberry Gingham Shirt          -> Strawberry Check
+  Strawberry Popsicle Shirt         -> Popsicle Tee
+  Strawberry Umbrella               -> Berry Umbrella
+  Sturdy School Chair               -> Sturdy Chair
+  Sunflower Parasol                 -> Sunny Parasol
+  Tasteful Border Shirt             -> Chic Border Tee
+  Tasteful Vertically Striped Shirt -> Chic Pinstripe
+  Tie-Dyed Floral Print             -> Tie-Dye Floral
+  Tiger-Striped Shirt               -> Tiger Stripe Tee
+  Tomato Juice Shirt                -> Tomato Juice Tee
+  Triceratops Skull                 -> Tricera Skull
+  Triceratops Torso                 -> Tricera Torso
+  Tyranosaurus Rex Skull            -> T. Rex Skull
+  Tyranosaurus Rex Tail             -> T. Rex Tail
+  Tyranosaurus Rex Torso            -> T. Rex Torso
+  Used Tarp Umbrella                -> Tarp Umbrella
+  Vacant Lot Ground                 -> Vacant Lot
+  Vibrant Border Shirt              -> Vivid Border Tee
+  Vinyl-Topped Fence                -> Vinyl Fence
+  White & Blue Shirt                -> White-Blue Shirt
+  White Circle Shirt                -> White Circle Tee
+  White Drink Dispenser             -> White Dispenser
+  White Flower Chair                -> White Bud Chair
+  White Flower Table                -> White Bud Table
+  White Pine Bonsai                 -> White Pine
+  Winter Forest Paper               -> Winter Paper
+  Wonderful Painting                -> Wonderful Art
+  Worksite Umbrella                 -> Work Umbrella
+  Worn School Chair                 -> Worn Chair
+  Yellow Border Shirt               -> Lemon Border Tee
+  Yellow Polkadot Shirt             -> Yellow Dot Tee
+  Yellow Rubber Umbrella            -> Yellow Umbrella
+  Yellow Tweed Shirt                -> Yellow Tweed Tee
+  Yellow Vinyl Floor                -> Yellow Vinyl
+  Yellow Watermelon Chair           -> Gold Melon Chair
