@@ -2,11 +2,12 @@ Animal Forest (EN) bug-fix patch - all changes
 ==============================================
 Every change since v1, newest first. Each version lists what changed, then
 the technical notes for its fixes (addresses, causes and the tests run),
-numbered 1-47 in the order they were added. General notes (emulators, the
+numbered 1-48 in the order they were added. General notes (emulators, the
 test history, rebuilding the text) and the item name lists follow at the
 end.
 
 Contents
+  v28 ............ even line breaks; room for long names and catchphrases
   v27 ............ no lone words before names, lines clear of the box's
                    right edge, even re-wrap, "Mori town", raffle tickets
   v26 ............ villagers name the right item; names in capitals
@@ -20,6 +21,87 @@ Contents
   General ........ emulator compatibility, tests run, rebuilding the text
   Appendix A ..... item names changed in v25 (old -> new)
   Appendix B ..... item names shortened in v10 (old -> new)
+
+
+==========================================================================
+v28  (changes from v27)
+==========================================================================
+v28 patched ROM MD5: b41baee149c8f23b71e8cbb2915085ba
+Saves from v27 (and earlier) work unchanged.
+
+
+What changed
+------------
+Even line breaks
+- The translation mostly kept the Japanese line breaks, where each line is
+  a short phrase. In English that reads as choppy text, with lines ending
+  far from the edge in the middle of a sentence ("Hey, guess who / I ran
+  into last year on a / certain December night?!"). The English GameCube
+  release runs each line most of the way across instead.
+- Such paragraphs are now spread evenly over as few lines as they fit on:
+  "Hey, guess who I ran / into last year on a certain / December night?!",
+  "If you don't play, you'll never / understand the beauty of a / sport
+  like karate!".
+- A line that ends a sentence, a wait for the button or a choice still
+  ends there, so short beats ("Noah. Listen close. / I've got... / Heh heh
+  heh.") keep their own lines.
+- 2,293 messages change. Short lines that stop mid-sentence went from
+  1,491 to 339, and the game has 2,145 fewer lines of dialogue. The rest
+  can't be evened out without a line running too wide or a page gaining a
+  line. The words are unchanged.
+
+Room for long names and catchphrases
+- The player's name, a villager's name and the catchphrase can be up to
+  about 84 px (seven wide letters), and nothing moves them to the next line
+  when they run long. Every line the re-wrap makes with one of them now
+  stays 16 px clear of the box's edge even then.
+- A few lines that v27 joined go back to the translation's break for this,
+  such as Mitzi's "...Would you possibly / like this regal wall, / mew?"
+  and Jane's "Ooh, it's so romantic, / chimp!". With a long catchphrase
+  those would reach the edge of the box.
+
+Chuck's fruit
+- "I've got Apple." now reads "I've got... Apple." (message 10469).
+
+
+Technical notes
+---------------
+48. Even line breaks (v28): reflow.even, run after F34 and before F47, on
+    messages 18 and up (not 4370). A paragraph (lines up to a sentence
+    end, a wait or a choice; {50} coloured words count as text) is
+    re-split when a line before the last is under 120 px and doesn't end
+    on . ! ? or a dash, when a last line of one or two words under 60 px
+    would fit on the line before, or when the words fit on fewer lines.
+    Words are split at spaces and after an em dash ("sports--take"); a
+    line ending in a dash joins the next without a space, and pauses stay
+    with the word before them. The split is F34's: the fewest lines at
+    204 px with names at their widest (plain text up to 214 px), else at
+    230 px with names at their widest and 214 px with typical names; 204
+    px when both need as many lines. Costs as in F34, with a break after
+    a comma, dash, colon or "..." 1,500 cheaper, and 3,000 dearer for a
+    line that ends on a one-word sentence start ("Let | me") or begins
+    with a short word that ends a sentence ("don't | you?"). A paragraph
+    that keeps its number of lines is replaced only if no short mid-
+    sentence line is left and it is less ragged. A page never gets more
+    lines. 2,293 messages change; F34 now changes 1,145 and F47 28.
+    Names without a run-time fit check: {1a} (player), {1b} (villager)
+    and {1c} (catchphrase) are not moved by FIT when they run long. In
+    F34, F47 and F48 a line with any of them must stay within BOX - 16
+    (222 px) with each of them at 84 px (seven of the widest letters,
+    W 12 px, M m w 11) and other names at their typical widths
+    (reflow.guard). Lines with them that could come within 16 px of the
+    edge: 198 in v27, 0 made by the re-wrap in v28 (8 others were
+    already like that in v26 and still fit the box).
+    Message 10469: "I've got {34}." -> "I've got... {34}." (a colon would
+    show as "got :" in this font).
+    Checks:
+    - test_messages, test_units, test_handbill and test_calls pass.
+    - scan_wide.py: 3 lines over 214 px with typical names (4661 at 218,
+      5094 and 5256 at 215), all the translation's own.
+    - Emulator (harness/t_case.py, test save): messages 5883, 5900, 2998,
+      9270, 9271, 10469, 911, 3916, 4613, 78 and 4661 were shown on v27 and
+      on test builds of v28, with the Gyroid's 84 px stand-in catchphrase
+      as the widest case. Nothing ran past the box.
 
 
 ==========================================================================

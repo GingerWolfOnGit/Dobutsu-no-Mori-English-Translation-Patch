@@ -1,6 +1,6 @@
 Animal Forest (N64) in English - Revised Translation
 ====================================================
-Version 27
+Version 28
 
 An English version of Animal Forest (Doubutsu no Mori, Nintendo 64, 2001),
 built on Zoinkity's 2010 translation and extensively reworked.
@@ -63,9 +63,9 @@ Installing
      MD5 a4f7c57c180297b2e7ba5a5feb44fe0b
 2. Apply this patch with a BPS patcher, such as Floating IPS (Flips,
    https://github.com/Alcaro/Flips) or an online BPS patcher:
-     Animal Forest (EN) bugfix v27 - apply to Doubutsu no Mori (J).bps
+     Animal Forest (EN) bugfix v28 - apply to Doubutsu no Mori (J).bps
 3. Check the result:
-     MD5 745877ee3b0cb23602936c271205b3d0
+     MD5 b41baee149c8f23b71e8cbb2915085ba
 
 The BPS already contains the translation. Don't apply it to an English ROM.
 
@@ -83,7 +83,7 @@ Repository layout
 -----------------
 build_fix.py
     Builds the patched ROM from the English translation ROM. Every fix is
-    labelled (F1-F47).
+    labelled (F1-F48).
 text_rewrites.py, n64_text.py, jp_msg_*.py
     Dialogue rewrites and edits, checked against the Japanese
 handbill_rewrites.tsv, letter-rewrites.txt, header_map.py, footer_map.py
@@ -147,7 +147,7 @@ CHANGES.txt has the full list of changes for every version.
 Credits
 -------
 - This project: the bug fixes, code changes, text rewrites and revisions
-  from v1 to v27 GingerWolf
+  from v1 to v28 GingerWolf
 - Zoinkity: the original 2010 English translation, including the English
   font, text engine changes and first translation of the script. This
   project wouldn't exist without it.
