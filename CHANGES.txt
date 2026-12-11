@@ -2,11 +2,12 @@ Animal Forest (EN) bug-fix patch - all changes
 ==============================================
 Every change since v1, newest first. Each version lists what changed, then
 the technical notes for its fixes (addresses, causes and the tests run),
-numbered 1-48 in the order they were added. General notes (emulators, the
+numbered 1-49 in the order they were added. General notes (emulators, the
 test history, rebuilding the text) and the item name lists follow at the
 end.
 
 Contents
+  v29 ............ sign text centred on the board
   v28 ............ even line breaks; room for long names and catchphrases
   v27 ............ no lone words before names, lines clear of the box's
                    right edge, even re-wrap, "Mori town", raffle tickets
@@ -21,6 +22,44 @@ Contents
   General ........ emulator compatibility, tests run, rebuilding the text
   Appendix A ..... item names changed in v25 (old -> new)
   Appendix B ..... item names shortened in v10 (old -> new)
+
+
+==========================================================================
+v29  (changes from v28)
+==========================================================================
+v29 patched ROM MD5: c9c974105ed74507b50a2629dc8917b9
+Saves from v28 (and earlier) work unchanged.
+
+
+What changed
+------------
+Signs centred on the board
+- Sign and notice-board text sat toward the left of the board, with an
+  empty space on the right. The Japanese lines run nearly the width of
+  the board, so they look centred; the shorter English lines did not.
+- Every line of a sign or notice board is now centred on the board: the
+  bug-hunting and tree tips, CAUTION!!, the Farway Museum notice, the
+  shop's opening-hours signs, house signs and the others (52 signs).
+- Signatures set to the right ("Saharah", "Katrina", "Sow Joan") and the
+  small-print lines on the fishing and garbage signs keep their place.
+
+
+Technical notes
+---------------
+49. Sign text centred (v29): signs.py, run after F47. In every message
+    whose lines start with the sign colour code {05 ffffaf}, each line's
+    leading spaces are replaced so that the line's middle falls 110 px
+    from where text starts, the middle of the board (measured on the
+    board and the dialogue bubble in Delta and Mupen64Plus screenshots):
+    round((110 - width / 2) / 6) spaces, a space being 6 px, with names at
+    their typical widths ({2f} town 44 px). Lines with 12 or more leading
+    spaces (signatures) and lines with {5x} layout codes ({5a} small text)
+    are left alone. 52 messages change; line counts are unchanged.
+    Checks:
+    - test_messages, test_units, test_handbill and test_calls pass.
+    - Emulator: messages 11070, 11058, 11056, 11065, 11057, 11068, 2004 and
+      11063 were shown (through the Gyroid, whose bubble is the same width
+      as the board); each line is centred.
 
 
 ==========================================================================
