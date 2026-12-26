@@ -2,11 +2,12 @@ Animal Forest (EN) bug-fix patch - all changes
 ==============================================
 Every change since v1, newest first. Each version lists what changed, then
 the technical notes for its fixes (addresses, causes and the tests run),
-numbered 1-49 in the order they were added. General notes (emulators, the
+numbered 1-51 in the order they were added. General notes (emulators, the
 test history, rebuilding the text) and the item name lists follow at the
 end.
 
 Contents
+  v30 ............ Pocketbook spacing; commas in amounts
   v29 ............ sign text centred on the board
   v28 ............ even line breaks; room for long names and catchphrases
   v27 ............ no lone words before names, lines clear of the box's
@@ -22,6 +23,88 @@ Contents
   General ........ emulator compatibility, tests run, rebuilding the text
   Appendix A ..... item names changed in v25 (old -> new)
   Appendix B ..... item names shortened in v10 (old -> new)
+
+
+==========================================================================
+v30  (changes from v29)
+==========================================================================
+v30 patched ROM MD5: 32361c3b15c68f5fd82b72050ff1ac12
+Saves from v29 (and earlier) work unchanged.
+
+
+What changed
+------------
+Pocketbook in the shop
+- The amount in the shop's Pocketbook window stopped well short of
+  "Bells", leaving a wide gap ("15412      Bells"). The window was laid
+  out for the wider Japanese digits.
+- The amount now ends a space before "Bells", however many digits it has,
+  and has a comma ("15,412 Bells").
+- "Bells" sat against the bubble's right edge. It moves in so it is as far
+  from the right edge as "Pocketbook" is from the left.
+
+Commas in amounts
+- Prices and other amounts in dialogue have commas: "The price is 2,640
+  Bells.", "You still owe 398,000 Bells.", Joan's turnips, Crazy Redd's
+  bargaining game and the rest. Amounts under 1,000 are unchanged.
+- Amounts written into the text itself match ("3,000 Bells",
+  "1,000 Bells"; 10 lines).
+- The pockets screen keeps its counter with one digit per oval, so it has
+  no commas.
+
+
+Technical notes
+---------------
+50. Pocketbook window (v30): drawn by 0x800CD194 (flag 0x801446DB, set in
+    the shop scenes listed at 0x8010EF10). The vanilla code wrote the
+    displayed amount (0x801446D4) as 6 characters with leading spaces and
+    drew them from x = 214 at 0.75 scale. Six full-width Japanese digits
+    filled the field up to the "Bells" texture (segment 0xA22000, quad at
+    109-129); the English digits are narrower. 0x800CD4A8-0x800CD58C
+    (57 words) is rewritten in place (55 words): mFont_UnintToString
+    (0x8009264C) writes the amount left-aligned into sp+0x68, a comma goes
+    before the last three digits when there are 4 or more, 0x80093620
+    gives the width, and the text is drawn from x = 258 - 0.75 x width, so
+    it ends 4 px before "Bells" (a space is 4.5 px at this scale).
+    "Bells" ended 4 px from the bubble's right edge (the word fills its
+    32x16 texture), "Pocketbook" starts 10 px from the left edge. The
+    "Bells" quad (4 vertices at +0xB2E0 in segment 0xA22000, x 109-129)
+    moves 6 left to 103-123 (patch_hud_gfx; the segment is recompressed in
+    its own slot).
+51. Commas in dialogue amounts (v30): the two F16 slot readers (free
+    strings HGF, item strings HGI) now share one body, which frees 14
+    words. When a slot does not hold a full name, the reader looks at the
+    message text right after the code (not yet expanded). If it starts
+    " Bel", CMA checks for 4-10 digits at the start of the slot and writes
+    them with commas into SCR2 (0x800A0DC8, 16 bytes), and the reader
+    returns that text. CMA (48 words) is in blank runs that nothing jumps
+    or points into: 0x8009F0F4, the end of the NB area, after F42's code,
+    and padding at 0x800A183C and 0x800A1B70. Other slots are unchanged,
+    so years, scores, counts and dates never get commas. The loan lines
+    2259-2262 split the amount over two slots ({25}{26} Bells); they come
+    out right because commas are counted from the right. In the text, 10
+    amounts get a comma (2848, 3970, 4939, 4942, 4945, 5063, 7418, 7428,
+    9075, 9097).
+    Checks:
+    - test_messages, test_units, test_handbill and test_calls pass;
+      scan_wide is unchanged (3 lines, all the translation's own).
+    - Emulator, dialogue (through the Gyroid, with slots filled as plain
+      numbers, as the game leaves them): 4249 with 2640, 15412 and 980
+      shows "2,640", "15,412" and "980"; 11405 ({3f}) "1,234,567"; 7445
+      (item slot) "12,500"; 2259 ({25}{26}, 39 and 8000) "398,000"; 319
+      ({2d}) "100,000".
+    - Emulator, Pocketbook window (shown in town by adding the town scene
+      to the shop list in memory): 30,000, 31,000, 45,412, 99,999 and
+      123,456 each end a space before "Bells", and "Bells" is as far from
+      the bubble's right edge as "Pocketbook" is from the left.
+
+Source
+- The layout passes added in v28 and v29 (even line breaks, the 16 px
+  catchphrase guard, sign centring) now ship as their finished text:
+  text_layout_v29.txt holds the 2,481 messages they changed, and
+  build_fix.py applies it after F47, checking each message's v27 text by
+  CRC-32 first. The source build gives the v29 ROM exactly (MD5
+  c9c974105ed74507b50a2629dc8917b9) before the v30 changes.
 
 
 ==========================================================================

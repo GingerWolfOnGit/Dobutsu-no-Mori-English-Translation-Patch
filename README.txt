@@ -1,6 +1,6 @@
 Animal Forest (N64) in English - Revised Translation
 ====================================================
-Version 29
+Version 30
 
 An English version of Animal Forest (Doubutsu no Mori, Nintendo 64, 2001),
 built on Zoinkity's 2010 translation and extensively reworked.
@@ -50,6 +50,8 @@ Highlights
     - raffle tickets carry their full name ("December Ticket")
 - Acres are named like the town map ("Acre E-4") everywhere.
 - Dates read naturally ("Dec. 9").
+- Amounts have commas ("2,640 Bells"), and the shop's Pocketbook window
+  lines its amount up with "Bells".
 - Catchphrases you teach a villager can be up to 7 letters (the translation
   allowed 4).
 
@@ -63,9 +65,9 @@ Installing
      MD5 a4f7c57c180297b2e7ba5a5feb44fe0b
 2. Apply this patch with a BPS patcher, such as Floating IPS (Flips,
    https://github.com/Alcaro/Flips) or an online BPS patcher:
-     Animal Forest (EN) bugfix v29 - apply to Doubutsu no Mori (J).bps
+     Animal Forest (EN) bugfix v30 - apply to Doubutsu no Mori (J).bps
 3. Check the result:
-     MD5 c9c974105ed74507b50a2629dc8917b9
+     MD5 32361c3b15c68f5fd82b72050ff1ac12
 
 The BPS already contains the translation. Don't apply it to an English ROM.
 
@@ -83,7 +85,7 @@ Repository layout
 -----------------
 build_fix.py
     Builds the patched ROM from the English translation ROM. Every fix is
-    labelled (F1-F49).
+    labelled (F1-F51).
 text_rewrites.py, n64_text.py, jp_msg_*.py
     Dialogue rewrites and edits, checked against the Japanese
 handbill_rewrites.tsv, letter-rewrites.txt, header_map.py, footer_map.py
@@ -95,8 +97,9 @@ reflow.py
     box, and re-splits lines that reach too close to its right edge
 scan_wide.py
     Lists dialogue lines wider than 214 px with names of typical length
-signs.py
-    Centres the text of signs and notice boards
+text_layout_v29.txt
+    The v28/v29 text layout (even line breaks, centred signs) as finished
+    text, applied by build_fix.py
 yaz0.py, yaz0enc.c
     Yaz0 decompressor and compressor for code and overlays
 mkbps.py
@@ -124,7 +127,8 @@ Requirements: Python 3, a C compiler, and for the tests unicorn and capstone
     cc -O2 -o yaz0enc yaz0enc.c
 
     # Input: Zoinkity's English translation ROM (2010-12-02 release),
-    # MD5 e0ed4128081ffa88be6d2c05284215f0
+    # MD5 e0ed4128081ffa88be6d2c05284215f0 (some copies have the country
+    # byte at 0x3E set to 'E'; set it back to 'J' to get this MD5)
     python3 build_fix.py english.z64 out/patched.z64
 
     # Tests
@@ -149,7 +153,7 @@ CHANGES.txt has the full list of changes for every version.
 Credits
 -------
 - This project: the bug fixes, code changes, text rewrites and revisions
-  from v1 to v29 GingerWolf
+  from v1 to v30 GingerWolf
 - Zoinkity: the original 2010 English translation, including the English
   font, text engine changes and first translation of the script. This
   project wouldn't exist without it.
