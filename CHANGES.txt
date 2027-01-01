@@ -2,12 +2,13 @@ Animal Forest (EN) bug-fix patch - all changes
 ==============================================
 Every change since v1, newest first. Each version lists what changed, then
 the technical notes for its fixes (addresses, causes and the tests run),
-numbered 1-51 in the order they were added. General notes (emulators, the
+numbered 1-55 in the order they were added. General notes (emulators, the
 test history, rebuilding the text) and the item name lists follow at the
 end.
 
 Contents
-  v30 ............ Pocketbook spacing; commas in amounts
+  v30 ............ Pocketbook spacing; commas in amounts; board posts
+                   that fit
   v29 ............ sign text centred on the board
   v28 ............ even line breaks; room for long names and catchphrases
   v27 ............ no lone words before names, lines clear of the box's
@@ -28,7 +29,7 @@ Contents
 ==========================================================================
 v30  (changes from v29)
 ==========================================================================
-v30 patched ROM MD5: 32361c3b15c68f5fd82b72050ff1ac12
+v30 patched ROM MD5: 395cdb1071becbc17a6a2bea32529c7c
 Saves from v29 (and earlier) work unchanged.
 
 
@@ -49,8 +50,20 @@ Commas in amounts
   bargaining game and the rest. Amounts under 1,000 are unchanged.
 - Amounts written into the text itself match ("3,000 Bells",
   "1,000 Bells"; 10 lines).
-- The pockets screen keeps its counter with one digit per oval, so it has
-  no commas.
+- The Pocketbook counter on the pockets screen has a comma after the
+  thousands digit ("15,972").
+- The Happy Room Academy letter's score has commas ("Score: 16,783
+  points.").
+- Money bags are named with commas: "1,000 Bells", "10,000 Bells" and
+  "30,000 Bells" (were "1000 Bells", "10K Bells" and "30K Bells").
+
+Board posts that fit
+- The bulletin board breaks a line that is too wide mid-word. Three
+  notices had such a line: Tom Nook's New Year post ("Thanks fo / r"), the
+  morning aerobics notice and Chip's fishing tourney post. They are
+  re-broken so every line fits; the wording is unchanged.
+- A post already on your board keeps the text it was posted with; the
+  next one uses the new text.
 
 
 Technical notes
@@ -97,6 +110,38 @@ Technical notes
       to the shop list in memory): 30,000, 31,000, 45,412, 99,999 and
       123,456 each end a space before "Bells", and "Bells" is as far from
       the bubble's right edge as "Pocketbook" is from the left.
+52. HRA score (v30): the HRA letter overlay (ovl__0081D9D0) writes the
+    score with mFont_UnintToString into sp+0x2C and copies it into letter
+    slot 0 with 0x80092D10(0, sp+0x2C, 10). That call (overlay +0x510 to
+    +0x51C) is now CMH(sp+0x2C, SCR2): CMH (8 words at 0x800C42D8, the
+    blank end of the RG area; no branches, so it can sit outside the other
+    helpers' range) runs CMA and then 0x80092D10 with the result, which
+    pads it with spaces as before.
+    Checks: CMH under Unicorn, slot 0 after each: 16783 -> "16,783",
+    1000 -> "1,000", 123456 -> "123,456", 255 and 7 unchanged.
+53. Pocketbook counter (v30): inventory_ovl draws the money one digit per
+    oval (loop at +0x2EC4-0x2F80), each digit as a 1-character string from
+    sp+0xA7. The digit now goes to sp+0xA6 and a comma to sp+0xA7, and the
+    thousands digit (loop index 1) is drawn with length 2 when it is a
+    digit rather than a leading blank, so it reads "5,". The room comes
+    from the loop's two divide-by-zero traps (the divisors are constants);
+    the loop keeps its 48 words and position.
+    Checks: emulator, pockets screen: "22,489".
+54. Money bag names (v30): class 0x21 names "1000 Bells", "10K Bells",
+    "30K Bells" become "1,000 Bells", "10,000 Bells", "30,000 Bells", and
+    class 0x25's "1000 Bells" becomes "1,000 Bells" (item_official.tsv).
+    Class 0x21 no longer fits its 40 bytes, so it moves to 0xCA1480 in the
+    zero padding at the end of the item file (ITEM_RELOC, like classes 0x23,
+    0x25 and 0x2A).
+55. Board lines (v30): the board breaks a line wider than 192 px (measured
+    in the emulator: lines of 193, 194 and 195 px break, and Nook's 192 px
+    "HAPPY NEW YEAR! Thanks fo" fits). The board posts are the letter-bank
+    entries with no greeting or signature (30-33, 78-82, 92-95, 420-475,
+    496-513, 578-581). Three had a line over 192 px: 420 (197), 437 (195)
+    and 452 (196); they are re-broken (handbill_rewrites.tsv, n64_text.py),
+    the widest line now 176 px.
+    Checks: test_handbill passes; emulator, the new 420 text shown on the
+    board fits each line.
 
 Source
 - The layout passes added in v28 and v29 (even line breaks, the 16 px

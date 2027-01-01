@@ -50,8 +50,10 @@ Highlights
     - raffle tickets carry their full name ("December Ticket")
 - Acres are named like the town map ("Acre E-4") everywhere.
 - Dates read naturally ("Dec. 9").
-- Amounts have commas ("2,640 Bells"), and the shop's Pocketbook window
-  lines its amount up with "Bells".
+- Amounts have commas ("2,640 Bells") in dialogue, the Pocketbook, money
+  bag names and the HRA score, and the shop's Pocketbook window lines its
+  amount up with "Bells".
+- Bulletin board posts fit the board's lines.
 - Catchphrases you teach a villager can be up to 7 letters (the translation
   allowed 4).
 
@@ -67,7 +69,7 @@ Installing
    https://github.com/Alcaro/Flips) or an online BPS patcher:
      Animal Forest (EN) bugfix v30 - apply to Doubutsu no Mori (J).bps
 3. Check the result:
-     MD5 32361c3b15c68f5fd82b72050ff1ac12
+     MD5 395cdb1071becbc17a6a2bea32529c7c
 
 The BPS already contains the translation. Don't apply it to an English ROM.
 
@@ -85,7 +87,7 @@ Repository layout
 -----------------
 build_fix.py
     Builds the patched ROM from the English translation ROM. Every fix is
-    labelled (F1-F51).
+    labelled (F1-F55).
 text_rewrites.py, n64_text.py, jp_msg_*.py
     Dialogue rewrites and edits, checked against the Japanese
 handbill_rewrites.tsv, letter-rewrites.txt, header_map.py, footer_map.py
